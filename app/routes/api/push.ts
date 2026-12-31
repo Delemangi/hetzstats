@@ -52,9 +52,17 @@ const isReached = async (
   try {
     const sent = await sendPush(key, alert, WELCOME, now);
 
+    if (!sent.ok) {
+      const reason = await sent.text();
+
+      console.error(`push: test message answered ${sent.status}`, reason);
+    }
+
     return sent.ok;
-  } catch {
+  } catch (error) {
     // Keys that are not keys cannot be encrypted for.
+    console.error('push: test message failed', error);
+
     return false;
   }
 };
