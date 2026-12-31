@@ -37,6 +37,8 @@ export const Layout = ({ children }: { children: ReactNode }) => (
         content="width=device-width, initial-scale=1"
         name="viewport"
       />
+      {/* The site has its own dark theme, and Dark Reader hides the charts. */}
+      <meta name="darkreader-lock" />
       {/* eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- a constant, no user input */}
       <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       <Meta />
