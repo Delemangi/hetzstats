@@ -135,6 +135,11 @@ export const storeAuction = async (
         .where(inArray(auctionServers.id, ids)),
     ),
   ]);
+
+  // Listed for the first time in this poll.
+  return diff.upserts
+    .filter(({ firstSeen }) => firstSeen === now)
+    .map(({ id }) => id);
 };
 
 const HOUR = 3_600;

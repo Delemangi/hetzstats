@@ -145,6 +145,21 @@ export const auctionStats = sqliteTable(
   ],
 );
 
+// One row per browser and search that asked to be told about new servers.
+// The address and keys come from the browser and identify nobody.
+export const pushAlerts = sqliteTable(
+  'push_alerts',
+  {
+    auth: text('auth').notNull(),
+    createdAt: integer('created_at').notNull(),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    // The auction filter as a query string, `bargain=1` for example.
+    query: text('query').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.endpoint, table.query] })],
+);
+
 export const sources = sqliteTable('sources', {
   failures: integer('failures').notNull().default(0),
   items: integer('items').notNull().default(0),

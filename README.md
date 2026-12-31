@@ -66,4 +66,4 @@ npm run test:e2e   # browser tests on invented data in a separate database
 
 ## Deployment
 
-`npm run deploy` builds, applies D1 migrations and deploys. It needs `npx cf auth login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The Worker needs one secret, `HCLOUD_TOKEN`, which should be a token with read permission from an empty Hetzner Cloud project.
+`npm run deploy` builds, applies D1 migrations and deploys. It needs `npx cf auth login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The Worker needs two secrets. `HCLOUD_TOKEN` should be a token with read permission from an empty Hetzner Cloud project. `VAPID_KEY` signs the browser notifications: a P-256 private key as JSON with the fields `d`, `x` and `y`. Without it the site works and alerts fall back to an open tab.

@@ -56,6 +56,59 @@ export const readFilter = (params: URLSearchParams): AuctionFilter => ({
   vendor: params.get('vendor') ?? '',
 });
 
+const KEYS = [
+  'bargain',
+  'cores',
+  'cpu',
+  'deal',
+  'disk',
+  'ecc',
+  'gpu',
+  'location',
+  'max',
+  'ram',
+  'storage',
+  'vendor',
+];
+
+// The same search always gives the same text, whatever else the address held.
+export const canonicalQuery = (params: URLSearchParams) =>
+  new URLSearchParams(
+    KEYS.flatMap((key) => {
+      const value = (params.get(key) ?? '').trim();
+
+      return value === '' ? [] : [[key, value]];
+    }),
+  ).toString();
+
+const STORAGE_NAMES: Record<string, string> = {
+  hdd: 'HDD',
+  nvme: 'NVMe',
+  sata: 'SATA SSD',
+};
+
+// A search in words, for lists of saved searches.
+export const describeFilter = (
+  filter: AuctionFilter,
+  cityOf: (location: string) => string,
+) => {
+  const parts = [
+    filter.bargain ? 'Bargains' : '',
+    filter.deal && !filter.bargain ? 'Bargains and good prices' : '',
+    filter.cpu === '' ? filter.vendor.toUpperCase() : `"${filter.cpu}"`,
+    filter.ram > 0 ? `${filter.ram} GB memory or more` : '',
+    filter.cores > 0 ? `${filter.cores} cores or more` : '',
+    filter.disk > 0 ? `${filter.disk} GB storage or more` : '',
+    STORAGE_NAMES[filter.storage] ?? '',
+    filter.ecc ? 'ECC' : '',
+    filter.gpu ? 'with GPU' : '',
+    filter.location === '' ? '' : cityOf(filter.location),
+    filter.max > 0 ? `up to €${filter.max} net` : '',
+  ].filter((part) => part !== '');
+
+  return parts.length === 0 ? 'Every new server' : parts.join(', ');
+};
+
 const hasStorage = (server: Filterable, type: string) => {
   switch (type) {
     case 'hdd':

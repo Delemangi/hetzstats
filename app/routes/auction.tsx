@@ -10,8 +10,10 @@ import { AuctionTable } from '@/components/auction-table.tsx';
 import { Columns } from '@/components/bars.tsx';
 import { Figures, PageHeader } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
+import { PushAlert } from '@/components/push-alert.tsx';
 import { cpuSpec } from '@/data/cpus.ts';
 import {
+  canonicalQuery,
   matchesFilter,
   readFilter,
   totalStorage,
@@ -143,6 +145,7 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
     setParams(isGrouped ? {} : { group: '0' }, { preventScrollReset: true });
   };
 
+  const alertQuery = canonicalQuery(params);
   const feed = new URLSearchParams(params);
 
   feed.delete('sort');
@@ -313,12 +316,21 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
             >
               {shown.length} of {servers.length} servers
             </p>
-            <a
-              className="text-link ms-auto"
-              href={`/feed.xml?${feed.toString()}`}
-            >
-              Get this search as a feed
-            </a>
+            <div className="ms-auto flex flex-wrap items-start justify-end gap-x-5 gap-y-1">
+              {alertQuery !== '' && (
+                <PushAlert
+                  isQuiet
+                  labels={['Alert me about new matches', 'Stop alerts']}
+                  query={alertQuery}
+                />
+              )}
+              <a
+                className="text-link"
+                href={`/feed.xml?${feed.toString()}`}
+              >
+                Get this search as a feed
+              </a>
+            </div>
           </div>
 
           {isStarredOnly && gone.length > 0 && (

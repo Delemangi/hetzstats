@@ -4,12 +4,16 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 
 import { SettingsProvider } from '@/components/settings.tsx';
 import { useSettings } from '@/lib/settings.ts';
+import { cloudflareContext } from '~/context.ts';
 import { taxRates } from '~/db/schema.ts';
+import { publicKeyOf, storedKey } from '~/push/web-push.ts';
 import { databaseOf } from '~/queries/shared.ts';
 
 import type { Route } from './+types/layout';
 
 export const loader = async ({ context }: Route.LoaderArgs) => ({
+  // Lets a browser subscribe to alerts. Null where they are not set up.
+  pushKey: publicKeyOf(storedKey(context.get(cloudflareContext).env)),
   taxes: await databaseOf(context)
     .select()
     .from(taxRates)

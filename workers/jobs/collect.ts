@@ -2,6 +2,8 @@ import type { SourceName } from './source-health.ts';
 
 import { createDatabase } from '../db/client.ts';
 import { sources } from '../db/schema.ts';
+import { sendAlerts } from '../push/alerts.ts';
+import { storedKey } from '../push/web-push.ts';
 import { fetchAuction } from '../sources/auction.ts';
 import { fetchPricing, fetchServerTypes } from '../sources/cloud.ts';
 import { fetchDedicated } from '../sources/dedicated.ts';
@@ -93,7 +95,18 @@ export const collect = async (env: Env, scheduledAt: number, force = false) => {
       (items) => storeProducts(database, 'cloud', items, now),
     ),
     poll('auction', fetchAuction, async (items) => {
-      await storeAuction(database, items, now);
+      const fresh = await storeAuction(database, items, now);
+
+      const key = storedKey(env);
+
+      if (key !== '' && fresh.length > 0) {
+        // Alerts are an extra; a failure must not fail the poll.
+        try {
+          await sendAlerts(key, database, fresh, now);
+        } catch (error) {
+          console.error('auction: alerts failed', error);
+        }
+      }
 
       if (isDue(MINUTE)) {
         await storeAuctionStats(database, now);

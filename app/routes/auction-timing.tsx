@@ -9,6 +9,7 @@ import { BargainList } from '@/components/bargain-list.tsx';
 import { Columns } from '@/components/bars.tsx';
 import { PageHeader, Section } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
+import { PushAlert, PushAlertList } from '@/components/push-alert.tsx';
 import {
   formatDateTime,
   formatDuration,
@@ -353,7 +354,12 @@ const AuctionTiming = ({ loaderData }: Route.ComponentProps) => {
           />
         </Section>
         <Section title="Be told in time">
-          <BargainAlert servers={onOffer} />
+          <PushAlert
+            fallback={<BargainAlert servers={onOffer} />}
+            labels={['Tell me about new bargains', 'Stop telling me']}
+            query="bargain=1"
+          />
+          <PushAlertList />
           <p className="mt-6 text-sm text-muted">
             Or follow the{' '}
             <a

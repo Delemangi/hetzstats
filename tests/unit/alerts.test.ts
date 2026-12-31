@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+
+import type { JudgedServer } from '../../workers/queries/auction.ts';
+
+import {
+  canonicalQuery,
+  describeFilter,
+  readFilter,
+} from '../../app/lib/auction-filter.ts';
+import { messageFor } from '../../workers/push/alerts.ts';
+
+const server = (id: number, change: Partial<JudgedServer> = {}) =>
+  ({
+    cpu: 'AMD Ryzen 5 3600',
+    cpuCount: 1,
+    cpuSlug: 'amd-ryzen-5-3600',
+    ecc: 0,
+    gpu: null,
+    guidance: null,
+    hdd: [],
+    hddGb: 0,
+    id,
+    isBargain: false,
+    location: 'fsn1',
+    nextPrice: null,
+    nvme: [512, 512],
+    nvmeGb: 1_024,
+    price: 60,
+    ramGb: 64,
+    sata: [],
+    sataGb: 0,
+    ...change,
+  }) as JudgedServer;
+
+describe('messageFor', () => {
+  it('says nothing when no new server matches', () => {
+    expect(messageFor('ram=128', [server(1)])).toBeNull();
+    expect(messageFor('bargain=1', [server(1)])).toBeNull();
+  });
+
+  it('names a single server and links to it', () => {
+    const message = messageFor('bargain=1', [
+      server(1, { isBargain: true, nextPrice: 80 }),
+      server(2),
+    ]);
+
+    expect(message).toMatchObject({ tag: 'server-1', url: '/auction/1' });
+    expect(message?.title).toContain('AMD Ryzen 5 3600, 64 GB for');
+    expect(message?.body).toContain('Bargain');
+  });
+
+  it('sums up several servers and links to the search', () => {
+    const message = messageFor('ram=64', [
+      server(1),
+      server(2, { price: 50 }),
+      server(3, { ramGb: 32 }),
+    ]);
+
+    expect(message?.title).toBe('2 new auction servers match your search');
+    expect(message?.url).toBe('/auction?ram=64');
+  });
+});
+
+describe('canonicalQuery', () => {
+  it('keeps only the filter, in a fixed order', () => {
+    expect(
+      canonicalQuery(
+        new URLSearchParams('sort=value&ram=64&group=0&bargain=1&cpu=+'),
+      ),
+    ).toBe('bargain=1&ram=64');
+  });
+});
+
+const describeQuery = (query: string) =>
+  describeFilter(readFilter(new URLSearchParams(query)), () => 'Helsinki');
+
+describe('describeFilter', () => {
+  it('puts a search into words', () => {
+    expect(describeQuery('bargain=1')).toBe('Bargains');
+    expect(describeQuery('ram=128&storage=nvme&location=hel1&max=100')).toBe(
+      '128 GB memory or more, NVMe, Helsinki, up to €100 net',
+    );
+    expect(describeQuery('')).toBe('Every new server');
+  });
+});

@@ -13,6 +13,7 @@ export default defineConfig({
         name: 'hetzstats',
       }),
       HCLOUD_TOKEN: bindings.secret(),
+      VAPID_KEY: bindings.secret(),
     },
     name: 'hetzstats',
     observability: { enabled: true },

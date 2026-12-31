@@ -233,3 +233,25 @@ test('identical servers are grouped and can be shown', async ({ page }) => {
   await page.getByRole('button', { name: MORE_ALIKE }).first().click();
   await expect(rows).toHaveCount(all);
 });
+
+test('alerts take only addresses of browser push services', async ({
+  request,
+}) => {
+  const refused = await request.post('/api/v1/push', {
+    data: {
+      auth: 'a'.repeat(22),
+      endpoint: 'https://example.com/push',
+      p256dh: 'b'.repeat(87),
+      query: 'bargain=1',
+    },
+  });
+  const removed = await request.delete('/api/v1/push', {
+    data: { endpoint: 'https://fcm.googleapis.com/fcm/send/none' },
+  });
+  const worker = await request.get('/sw.js');
+
+  // Without a key the test server has alerts switched off: 503, not 400.
+  expect([400, 503]).toContain(refused.status());
+  expect(removed.status()).toBe(200);
+  expect(worker.headers()['content-type']).toContain('javascript');
+});
