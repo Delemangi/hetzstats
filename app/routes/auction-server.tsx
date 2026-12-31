@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+
 import { AuctionTable } from '@/components/auction-table.tsx';
 import { Facts, PageHeader, Section } from '@/components/page.tsx';
 import { PriceRange } from '@/components/price-range.tsx';
@@ -15,7 +17,7 @@ import {
 import { pageMeta } from '@/lib/page-meta.ts';
 import { usePrice } from '@/lib/settings.ts';
 import { loadAuctionServer } from '~/queries/auction.ts';
-import { currentTime, databaseOf } from '~/queries/shared.ts';
+import { currentTime, databaseOf, DAY } from '~/queries/shared.ts';
 
 import type { Route } from './+types/auction-server';
 
@@ -56,14 +58,21 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
 
   return (
     <>
-      <PageHeader title={`${server.cpu}, ${server.ramGb} GB RAM`}>
+      <PageHeader
+        title={
+          <>
+            <span className="inline-block">{server.cpu},</span>{' '}
+            <span className="inline-block">{server.ramGb} GB RAM</span>
+          </>
+        }
+      >
         {isGone
           ? `Left the auction ${formatDateTime(end)}, after ${formatDuration(end - server.firstSeen)} on record.`
           : `Auction server ${server.id} in ${cityOf(server.location)}.`}
       </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
-        <div className="self-start rounded-xs bg-tag p-5 text-tag-ink shadow-[0_3px_0_#c99b00]">
+        <div className="self-start price-tag">
           <p className="font-semibold">
             {isGone ? 'Last price per month' : 'Price per month'}
           </p>
@@ -95,7 +104,7 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
           )}
         </div>
 
-        <div className="rounded-md border border-line bg-surface p-5">
+        <div className="panel">
           {guidance === null ? (
             <>
               <h2 className="text-xl">Too few similar servers to compare</h2>
@@ -136,30 +145,45 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
       </div>
 
       <Section title="Price history">
-        <div className="rounded-md border border-line bg-surface p-5">
-          <StepChart
-            format={formatPrice}
-            from={server.firstSeen}
-            series={[
-              {
-                color: 1,
-                label: 'per month',
-                points: prices.map(({ at, value }) => ({
-                  at,
-                  value: toShown(value, server.ipv4Price),
-                })),
-              },
-            ]}
-            title={`Price of auction server ${server.id}`}
-            to={end}
-          />
+        <div className="panel">
+          {prices.length < 2 && end - server.firstSeen < DAY ? (
+            <p className="text-muted">
+              {`The price has not changed since this server was first recorded on ${formatDateTime(server.firstSeen)}.`}
+            </p>
+          ) : (
+            <StepChart
+              format={formatPrice}
+              from={server.firstSeen}
+              series={[
+                {
+                  color: 1,
+                  label: 'per month',
+                  points: prices.map(({ at, value }) => ({
+                    at,
+                    value: toShown(value, server.ipv4Price),
+                  })),
+                },
+              ]}
+              title={`Price of auction server ${server.id}`}
+              to={end}
+            />
+          )}
         </div>
       </Section>
 
       <Section title="Hardware">
         <Facts
           items={[
-            ['CPU', server.cpu],
+            [
+              'CPU',
+              <Link
+                className="text-link"
+                key="cpu"
+                to={`/cpus/${server.cpuSlug}`}
+              >
+                {server.cpu}
+              </Link>,
+            ],
             [
               'Cores and threads',
               cpu === null ? 'Not known' : `${cpu.cores} / ${cpu.threads}`,

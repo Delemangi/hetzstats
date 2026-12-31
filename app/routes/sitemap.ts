@@ -1,6 +1,6 @@
 import { isNull } from 'drizzle-orm';
 
-import { products } from '~/db/schema.ts';
+import { auctionServers, products } from '~/db/schema.ts';
 import { databaseOf } from '~/queries/shared.ts';
 
 import type { Route } from './+types/sitemap';
@@ -21,15 +21,23 @@ const PAGES = [
 
 export const loader = async ({ context, request }: Route.LoaderArgs) => {
   const { origin } = new URL(request.url);
-  const rows = await databaseOf(context)
-    .select({ id: products.id, kind: products.kind })
-    .from(products)
-    .where(isNull(products.retiredAt));
+  const database = databaseOf(context);
+  const [rows, cpus] = await Promise.all([
+    database
+      .select({ id: products.id, kind: products.kind })
+      .from(products)
+      .where(isNull(products.retiredAt)),
+    database
+      .selectDistinct({ slug: auctionServers.cpuSlug })
+      .from(auctionServers)
+      .where(isNull(auctionServers.leftAt)),
+  ]);
   const paths = [
     ...PAGES,
     ...rows
       .filter(({ kind }) => kind !== 'addon')
       .map(({ id }) => `/${id.replace(':', '/')}`),
+    ...cpus.map(({ slug }) => `/cpus/${slug}`),
   ];
 
   return new Response(

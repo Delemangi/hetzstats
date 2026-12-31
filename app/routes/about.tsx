@@ -82,8 +82,9 @@ const About = ({ loaderData }: Route.ComponentProps) => (
       <ul className="max-w-prose list-disc space-y-3 ps-5">
         <li>
           Prices are in euros without VAT and without an IPv4 address, unless
-          you change that at the top of the page. An IPv4 address costs €0.50 a
-          month for cloud servers and €1.70 for dedicated and auction servers.
+          you change that with the button at the top right. An IPv4 address
+          costs €0.50 a month for cloud servers and €1.70 for dedicated and
+          auction servers.
         </li>
         <li>
           Cloud stock comes from Hetzner&apos;s API, which calls it an
@@ -108,7 +109,7 @@ const About = ({ loaderData }: Route.ComponentProps) => (
     <Section title="Privacy">
       <p className="max-w-prose">
         There are no accounts, cookies or trackers. Your VAT, IPv4 and theme
-        choices stay in your browser.
+        choices and the auction servers you star stay in your browser.
       </p>
     </Section>
     <Section title="Source code">

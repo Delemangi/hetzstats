@@ -9,6 +9,7 @@ const PAGES = [
   '/auction',
   '/auction/market',
   '/auction/1000',
+  '/cpus/intel-core-i7-8700',
   '/cloud',
   '/cloud/cx23',
   '/dedicated',
@@ -57,7 +58,12 @@ for (const path of PAGES) {
 }
 
 test('unknown pages and servers return 404', async ({ page }) => {
-  for (const path of ['/nothing', '/cloud/nothing', '/auction/1']) {
+  for (const path of [
+    '/nothing',
+    '/cloud/nothing',
+    '/auction/1',
+    '/cpus/nothing',
+  ]) {
     const response = await page.goto(path);
 
     expect(response?.status()).toBe(404);
@@ -74,7 +80,8 @@ test('VAT and IPv4 change prices and are remembered', async ({ page }) => {
   const summary = page.locator('main header');
 
   await expect(summary).toContainText('€100.00');
-  await page.getByLabel('VAT').selectOption('DE');
+  await page.getByRole('button', { name: 'Price settings' }).click();
+  await page.getByRole('combobox', { name: 'VAT' }).selectOption('DE');
   await expect(summary).toContainText('€119.00');
   await expect(summary).toContainText('€142.80');
   await page.getByLabel('Include IPv4 address').check();
@@ -87,16 +94,31 @@ test('auction filters narrow the list and stay in the address', async ({
   page,
 }) => {
   await open(page, '/auction');
-  await expect(page.getByText('8 of 8 servers')).toBeVisible();
-  await page.getByLabel('RAM at least').selectOption('128');
-  await expect(page.getByText('1 of 8 servers')).toBeVisible();
+
+  const rows = page.getByRole('main').getByRole('table').getByRole('row');
+
+  // One row is the header.
+  await expect(rows).toHaveCount(9);
+
+  const toggle = page.getByRole('button', { exact: true, name: 'Filters' });
+
+  // The filters are behind a button on phones only.
+  if (await toggle.isVisible()) {
+    await toggle.click();
+  }
+
+  await page
+    .getByRole('group', { name: 'Memory' })
+    .getByRole('button', { name: '128 GB+' })
+    .click();
+  await expect(rows).toHaveCount(2);
   await expect(page).toHaveURL(RAM_FILTER);
   await expect(
     page.getByRole('link', { name: 'Get this search as a feed' }),
   ).toHaveAttribute('href', RAM_FILTER);
   await page.getByLabel('Net price up to').fill('10');
   await page.getByRole('button', { name: 'Clear all filters' }).click();
-  await expect(page.getByText('8 of 8 servers')).toBeVisible();
+  await expect(rows).toHaveCount(9);
 });
 
 test('a server is judged against similar ones', async ({ page }) => {
@@ -115,7 +137,7 @@ test('comparison counts the setup fee', async ({ page }) => {
   const row = page.getByRole('row').filter({ hasText: 'AX42' });
 
   await expect(row).toContainText('€220.00');
-  await page.getByLabel('Months').fill('12');
+  await page.getByLabel('Rent it for').fill('4');
   await expect(row).toContainText('€1,320.00');
 });
 

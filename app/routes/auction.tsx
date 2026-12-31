@@ -1,16 +1,28 @@
+import type { ShouldRevalidateFunctionArgs } from 'react-router';
+
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import type { JudgedServer } from '~/queries/auction.ts';
 
+import { AuctionFilters } from '@/components/auction-filters.tsx';
 import { AuctionTable } from '@/components/auction-table.tsx';
-import { PageHeader } from '@/components/page.tsx';
-import { cityOf } from '@/data/locations.ts';
+import { Columns } from '@/components/bars.tsx';
+import { Figures, PageHeader } from '@/components/page.tsx';
+import { Price } from '@/components/price.tsx';
 import {
   matchesFilter,
   readFilter,
   totalStorage,
 } from '@/lib/auction-filter.ts';
+import { formatEuro } from '@/lib/format.ts';
+import { priceBands } from '@/lib/market.ts';
+import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
+import { usePrice } from '@/lib/settings.ts';
+import { useStars } from '@/lib/stars.ts';
+import { summarize } from '@/lib/statistics.ts';
+import { useAutoRefresh } from '@/lib/use-auto-refresh.ts';
 import { loadAuction } from '~/queries/auction.ts';
 import { currentTime, databaseOf } from '~/queries/shared.ts';
 
@@ -19,8 +31,11 @@ import type { Route } from './+types/auction';
 export const meta: Route.MetaFunction = () =>
   pageMeta(
     'Hetzner server auction with fair price check',
-    'All servers in the Hetzner auction, compared with what similar servers usually cost. Filter by CPU, RAM and storage.',
+    'All servers in the Hetzner auction, compared with what similar servers usually cost. Filter by CPU, memory and storage.',
   );
+
+export const shouldRevalidate = (change: ShouldRevalidateFunctionArgs) =>
+  onlyOnRefresh(change);
 
 export const loader = async ({ context }: Route.LoaderArgs) => {
   const now = currentTime();
@@ -39,63 +54,55 @@ const SORTS: Record<string, [string, (server: JudgedServer) => number]> = {
   ],
   newest: ['Newest first', (server) => -server.firstSeen],
   price: ['Lowest price first', (server) => server.price],
-  ram: ['Cheapest per GB RAM first', (server) => server.price / server.ramGb],
+  ram: ['Cheapest per GB memory', (server) => server.price / server.ramGb],
   storage: [
-    'Cheapest per TB first',
-    (server) => server.price / (totalStorage(server) || 1),
+    'Cheapest per TB storage',
+    (server) => {
+      const storage = totalStorage(server);
+
+      return storage === 0 ? Number.MAX_SAFE_INTEGER : server.price / storage;
+    },
   ],
 };
 const DEFAULT_SORT = 'price';
 
-const RAM = [32, 64, 128, 256, 512];
-const DISK = [1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 64_000];
-
-const FilterSelect = ({
-  label,
-  onChange,
-  options,
-  value,
-}: {
-  label: string;
-  onChange: (value: string) => void;
-  options: Array<[string, string]>;
-  value: string;
-}) => (
-  <label className="flex flex-col gap-1 text-sm">
-    {label}
-    <select
-      className="field text-base"
-      onChange={(event) => {
-        onChange(event.target.value);
-      }}
-      value={value}
-    >
-      <option value="">Any</option>
-      {options.map(([key, text]) => (
-        <option
-          key={key}
-          value={key}
-        >
-          {text}
-        </option>
-      ))}
-    </select>
-  </label>
-);
+// Common jobs for a server, as ready-made filters.
+const PRESETS: Array<[string, Record<string, string>]> = [
+  ['Big storage', { disk: '16000', sort: 'storage', storage: 'hdd' }],
+  ['Lots of memory', { ram: '128', sort: 'ram' }],
+  ['Many cores', { cores: '12', sort: 'price' }],
+  ['Fast NVMe', { disk: '2000', sort: 'storage', storage: 'nvme' }],
+  ['Database', { ecc: '1', sort: 'price', storage: 'nvme' }],
+  ['With GPU', { gpu: '1', sort: 'price' }],
+];
 
 const Auction = ({ loaderData }: Route.ComponentProps) => {
   const { now, servers } = loaderData;
   const [params, setParams] = useSearchParams();
+  const { stars } = useStars();
+  const toShown = usePrice();
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+  useAutoRefresh();
+
   const filter = readFilter(params);
+  const isStarredOnly = params.get('starred') === '1';
   const sortKey = params.get('sort') ?? DEFAULT_SORT;
   const [, sortBy] = SORTS[sortKey] ?? [
     '',
     (server: JudgedServer) => server.price,
   ];
   const shown = servers
-    .filter((server) => matchesFilter(server, filter))
+    .filter(
+      (server) =>
+        matchesFilter(server, filter) &&
+        (!isStarredOnly || stars.has(server.id)),
+    )
     .toSorted((a, b) => sortBy(a) - sortBy(b));
-  const locations = [...new Set(servers.map(({ location }) => location))];
+  const summary = summarize(shown.map(({ price }) => price));
+  const onOffer = new Set(servers.map(({ id }) => id));
+  const gone = [...stars.difference(onOffer)];
+  const isFiltered = params.keys().some((key) => key !== 'sort');
 
   const setParam = (name: string, value: string) => {
     setParams(
@@ -112,23 +119,14 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
     );
   };
 
-  const check = (name: string, label: string) => (
-    <label className="flex min-h-10 cursor-pointer items-center gap-2">
-      <input
-        checked={params.get(name) === '1'}
-        className="size-4 accent-(--link)"
-        onChange={(event) => {
-          setParam(name, event.target.checked ? '1' : '');
-        }}
-        type="checkbox"
-      />
-      {label}
-    </label>
-  );
+  const clear = () => {
+    setParams({}, { preventScrollReset: true });
+  };
 
   const feed = new URLSearchParams(params);
 
   feed.delete('sort');
+  feed.delete('starred');
   feed.set('type', 'auction');
 
   return (
@@ -145,127 +143,179 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
         .
       </PageHeader>
 
-      <div className="mb-5 grid grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-7">
-        <label className="flex flex-col gap-1 text-sm">
-          <span>CPU</span>
-          <input
-            className="field text-base"
-            onChange={(event) => {
-              setParam('cpu', event.target.value);
-            }}
-            placeholder="Ryzen, i7-8700"
-            type="search"
-            value={params.get('cpu') ?? ''}
-          />
-        </label>
-        <FilterSelect
-          label="RAM at least"
-          onChange={(value) => {
-            setParam('ram', value);
-          }}
-          options={RAM.map((size) => [String(size), `${size} GB`])}
-          value={params.get('ram') ?? ''}
-        />
-        <FilterSelect
-          label="Storage at least"
-          onChange={(value) => {
-            setParam('disk', value);
-          }}
-          options={DISK.map((size) => [String(size), `${size / 1_000} TB`])}
-          value={params.get('disk') ?? ''}
-        />
-        <FilterSelect
-          label="Drive type"
-          onChange={(value) => {
-            setParam('storage', value);
-          }}
-          options={[
-            ['nvme', 'NVMe'],
-            ['sata', 'SATA SSD'],
-            ['hdd', 'HDD'],
-          ]}
-          value={params.get('storage') ?? ''}
-        />
-        <FilterSelect
-          label="Location"
-          onChange={(value) => {
-            setParam('location', value);
-          }}
-          options={locations.map((location) => [location, cityOf(location)])}
-          value={params.get('location') ?? ''}
-        />
-        <label className="flex flex-col gap-1 text-sm">
-          <span>Net price up to</span>
-          <input
-            className="field text-base"
-            min="0"
-            onChange={(event) => {
-              setParam('max', event.target.value);
-            }}
-            placeholder="€"
-            type="number"
-            value={params.get('max') ?? ''}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span>Sort</span>
-          <select
-            className="field text-base"
-            onChange={(event) => {
-              setParam('sort', event.target.value);
-            }}
-            value={sortKey}
-          >
-            {Object.entries(SORTS).map(([value, [text]]) => (
-              <option
-                key={value}
-                value={value}
-              >
-                {text}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-1">
-        {check('ecc', 'ECC memory')}
-        {check('gpu', 'With GPU')}
-        <p
-          aria-live="polite"
-          className="ms-auto"
-        >
-          {shown.length} of {servers.length} servers
-        </p>
-        <a
-          className="text-link"
-          href={`/feed.xml?${feed.toString()}`}
-        >
-          Get this search as a feed
-        </a>
-      </div>
-
-      {shown.length > 0 ? (
-        <AuctionTable
-          now={now}
-          servers={shown}
-        />
-      ) : (
-        <div className="rounded-md border border-line bg-surface p-6">
-          <p>
-            No server on offer matches. Loosen a filter, or subscribe to the
-            feed to hear when one appears.
-          </p>
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[17rem_1fr]">
+        <aside aria-label="Filters">
           <button
-            className="text-link mt-3"
+            aria-expanded={isFilterOpen}
+            className="button lg:hidden"
             onClick={() => {
-              setParams({}, { preventScrollReset: true });
+              setIsFilterOpen(!isFilterOpen);
             }}
             type="button"
           >
-            Clear all filters
+            {isFilterOpen ? 'Hide filters' : 'Filters'}
           </button>
+          <div className={isFilterOpen ? 'max-lg:mt-5' : 'max-lg:hidden'}>
+            <AuctionFilters
+              filter={filter}
+              onChange={setParam}
+              params={params}
+              servers={servers}
+            />
+          </div>
+        </aside>
+
+        <div className="min-w-0">
+          <div className="grid items-end gap-x-12 gap-y-6 xl:grid-cols-[auto_1fr]">
+            <Figures
+              items={[
+                {
+                  label: 'Matching',
+                  note: `of ${servers.length} servers`,
+                  value: shown.length,
+                },
+                ...(shown.length === 0
+                  ? []
+                  : [
+                      {
+                        label: 'Lowest',
+                        note: 'per month',
+                        value: <Price net={summary.min} />,
+                      },
+                      {
+                        label: 'Median',
+                        note: 'per month',
+                        value: <Price net={summary.median} />,
+                      },
+                    ]),
+              ]}
+            />
+            {shown.length > 1 && (
+              <Columns
+                color="var(--kind-auction)"
+                columns={priceBands(
+                  shown.map(({ price }) => toShown(price)),
+                ).map(({ count, from, to }) => ({
+                  label: formatEuro(from),
+                  title: `${count} from ${formatEuro(from)} to ${formatEuro(to)}`,
+                  value: count,
+                }))}
+                height={84}
+                title="Matching servers by price"
+              />
+            )}
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center gap-2">
+            {PRESETS.map(([label, preset]) => {
+              const count = servers.filter((server) =>
+                matchesFilter(server, readFilter(new URLSearchParams(preset))),
+              ).length;
+
+              return count === 0 ? null : (
+                <button
+                  aria-pressed={
+                    params.toString() === new URLSearchParams(preset).toString()
+                  }
+                  className="chip text-sm"
+                  key={label}
+                  onClick={() => {
+                    setParams(preset, { preventScrollReset: true });
+                  }}
+                  type="button"
+                >
+                  {label} <span className="opacity-60">{count}</span>
+                </button>
+              );
+            })}
+            {stars.size > 0 && (
+              <button
+                aria-pressed={isStarredOnly}
+                className="chip text-sm"
+                onClick={() => {
+                  setParam('starred', isStarredOnly ? '' : '1');
+                }}
+                type="button"
+              >
+                Starred{' '}
+                <span className="opacity-60">{stars.size - gone.length}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="mb-2 mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <label className="flex items-center gap-2">
+              <span className="text-sm text-muted">Sort</span>
+              <select
+                className="field"
+                onChange={(event) => {
+                  setParam('sort', event.target.value);
+                }}
+                value={sortKey}
+              >
+                {Object.entries(SORTS).map(([value, [text]]) => (
+                  <option
+                    key={value}
+                    value={value}
+                  >
+                    {text}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {isFiltered && (
+              <button
+                className="text-link"
+                onClick={clear}
+                type="button"
+              >
+                Clear all filters
+              </button>
+            )}
+            <p
+              aria-live="polite"
+              className="sr-only"
+            >
+              {shown.length} of {servers.length} servers
+            </p>
+            <a
+              className="text-link ms-auto"
+              href={`/feed.xml?${feed.toString()}`}
+            >
+              Get this search as a feed
+            </a>
+          </div>
+
+          {isStarredOnly && gone.length > 0 && (
+            <p className="mb-3 text-muted">
+              Starred servers that have left the auction:{' '}
+              {gone.map((id, index) => (
+                <span key={id}>
+                  {index > 0 && ', '}
+                  <Link
+                    className="text-link"
+                    to={`/auction/${id}`}
+                  >
+                    {id}
+                  </Link>
+                </span>
+              ))}
+            </p>
+          )}
+
+          {shown.length > 0 ? (
+            <AuctionTable
+              now={now}
+              servers={shown}
+            />
+          ) : (
+            <p className="panel">
+              No server on offer matches. Clear a filter, or subscribe to the
+              feed to hear when one appears.
+            </p>
+          )}
         </div>
-      )}
+      </div>
     </>
   );
 };

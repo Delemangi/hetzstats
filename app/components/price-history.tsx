@@ -1,11 +1,13 @@
 import type { Point } from '@/lib/history.ts';
 
 import { cityOf, LOCATION_ORDER } from '@/data/locations.ts';
-import { formatDateTime, formatPrice } from '@/lib/format.ts';
+import { formatDate, formatDateTime, formatPrice } from '@/lib/format.ts';
 import { mergeSeries } from '@/lib/history.ts';
 import { usePrice } from '@/lib/settings.ts';
 
 import { StepChart } from './step-chart.tsx';
+
+const DAY = 86_400;
 
 // Price over time per location, with the same data as a table.
 export const PriceHistory = ({
@@ -24,8 +26,17 @@ export const PriceHistory = ({
     now,
   );
 
+  // A flat line over a few hours says less than this sentence.
+  if (now - from < DAY && merged.every(({ points }) => points.length < 2)) {
+    return (
+      <p className="panel text-muted">
+        {`No change since recording began on ${formatDate(from)}. The chart appears after the first full day.`}
+      </p>
+    );
+  }
+
   return (
-    <div className="rounded-md border border-line bg-surface p-5">
+    <div className="panel">
       <StepChart
         format={formatPrice}
         from={from}

@@ -1,3 +1,4 @@
+import { Alternatives } from '@/components/alternatives.tsx';
 import { ChangeList } from '@/components/change-list.tsx';
 import { Facts, PageHeader, Section } from '@/components/page.tsx';
 import { PriceHistory } from '@/components/price-history.tsx';
@@ -5,9 +6,11 @@ import { Price } from '@/components/price.tsx';
 import { StockStrip } from '@/components/stock-strip.tsx';
 import { cityOf } from '@/data/locations.ts';
 import { formatDate, formatGb, formatPrice } from '@/lib/format.ts';
+import { alternativesTo } from '@/lib/market.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
 import { loadChanges, PRICE_FIELDS, STOCK_FIELDS } from '~/queries/changes.ts';
 import { loadGaps, loadProductHistory } from '~/queries/products.ts';
+import { loadRentalOptions } from '~/queries/rental-options.ts';
 import { currentTime, databaseOf, DAY } from '~/queries/shared.ts';
 
 import type { Route } from './+types/cloud-type';
@@ -28,7 +31,7 @@ export const meta: Route.MetaFunction = ({ loaderData }) => {
 export const loader = async ({ context, params }: Route.LoaderArgs) => {
   const database = databaseOf(context);
   const id = `cloud:${params.name}`;
-  const [data, changes, gaps] = await Promise.all([
+  const [data, changes, gaps, options] = await Promise.all([
     loadProductHistory(database, id, ['priceMonthly', 'available']),
     loadChanges(database, {
       fields: [...PRICE_FIELDS, ...STOCK_FIELDS],
@@ -36,19 +39,31 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
       productId: id,
     }),
     loadGaps(database, 'cloud'),
+    loadRentalOptions(database, currentTime()),
   ]);
 
   if (data === null) {
     throw new Response(null, { status: 404 });
   }
 
-  return { ...data, changes, gaps, now: currentTime() };
+  return {
+    ...data,
+    alternatives: alternativesTo(
+      options,
+      `/cloud/${params.name}`,
+      data.product.specs,
+    ),
+    changes,
+    gaps,
+    now: currentTime(),
+  };
 };
 
 const HOURS_PER_MONTH = 730;
 
 const CloudType = ({ loaderData }: Route.ComponentProps) => {
-  const { changes, gaps, history, now, offers, product } = loaderData;
+  const { alternatives, changes, gaps, history, now, offers, product } =
+    loaderData;
   const { specs } = product;
   const listed = offers.filter((offer) => offer.listed === 1);
   const inStock = listed.filter(({ available }) => available === 1);
@@ -85,6 +100,8 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
         ]}
       />
 
+      <Alternatives {...alternatives} />
+
       <Section title="Price history">
         <PriceHistory
           now={now}
@@ -97,7 +114,7 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
         aside={<span className="text-muted">Share of time in stock</span>}
         title={`Stock, up to ${STOCK_DAYS} days`}
       >
-        <div className="rounded-md border border-line bg-surface p-5">
+        <div className="panel">
           {(history['available'] ?? []).map(({ location, points }) => (
             <StockStrip
               from={from}

@@ -1,14 +1,23 @@
-import { Link } from 'react-router';
+import type { ShouldRevalidateFunctionArgs } from 'react-router';
 
-import { PageHeader } from '@/components/page.tsx';
+import { Link, useSearchParams } from 'react-router';
+
+import type { Offer, ProductWithOffers } from '~/queries/products.ts';
+
+import { Figures, PageHeader } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
 import { cityOf, LOCATION_ORDER } from '@/data/locations.ts';
-import { formatDateTime, formatGb } from '@/lib/format.ts';
+import { formatDuration, formatGb } from '@/lib/format.ts';
+import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
-import { loadProducts } from '~/queries/products.ts';
+import { useAutoRefresh } from '@/lib/use-auto-refresh.ts';
+import { loadProducts, loadStockSince } from '~/queries/products.ts';
 import { currentTime, databaseOf } from '~/queries/shared.ts';
 
 import type { Route } from './+types/cloud';
+
+const IPV4 = 0.5;
+const PERCENT = 100;
 
 export const meta: Route.MetaFunction = () =>
   pageMeta(
@@ -16,16 +25,18 @@ export const meta: Route.MetaFunction = () =>
     'Every Hetzner Cloud server type with its price and availability in each location, checked every minute.',
   );
 
-export const loader = async ({ context }: Route.LoaderArgs) => ({
-  now: currentTime(),
-  products: await loadProducts(databaseOf(context), 'cloud'),
-});
+export const shouldRevalidate = (change: ShouldRevalidateFunctionArgs) =>
+  onlyOnRefresh(change);
 
-type ProductOffer = Awaited<
-  ReturnType<typeof loadProducts>
->[number]['offers'][number];
+export const loader = async ({ context }: Route.LoaderArgs) => {
+  const database = databaseOf(context);
+  const [products, stockSince] = await Promise.all([
+    loadProducts(database, 'cloud'),
+    loadStockSince(database),
+  ]);
 
-const byName = new Intl.Collator('en');
+  return { now: currentTime(), products, stockSince };
+};
 
 const CATEGORIES: Array<[string, string, string]> = [
   [
@@ -37,15 +48,60 @@ const CATEGORIES: Array<[string, string, string]> = [
   ['general_purpose', 'General Purpose', 'Dedicated AMD CPU.'],
 ];
 
-const OfferCell = ({
-  location,
-  offers,
-}: {
-  location: string;
-  offers: ProductOffer[];
-}) => {
-  const offer = offers.find((item) => item.location === location);
+const isSold = (offer: Offer) => offer.priceMonthly !== null;
+const isInStock = (offer: Offer) => isSold(offer) && offer.available === 1;
 
+// The lowest price in stock, or the lowest listed when sold out everywhere.
+const lowestPrice = ({ offers }: ProductWithOffers) => {
+  const stocked = offers.filter(isInStock);
+
+  return Math.min(
+    ...(stocked.length > 0 ? stocked : offers.filter(isSold)).map(
+      ({ priceMonthly }) => priceMonthly ?? 0,
+    ),
+  );
+};
+
+const perUnit = (product: ProductWithOffers, unit: 'cores' | 'ramGb') =>
+  lowestPrice(product) / (product.specs[unit] ?? 1);
+
+const SORTS: Record<string, [string, (product: ProductWithOffers) => number]> =
+  {
+    core: ['Cheapest per vCPU', (product) => perUnit(product, 'cores')],
+    price: ['Lowest price', lowestPrice],
+    ram: ['Cheapest per GB memory', (product) => perUnit(product, 'ramGb')],
+    size: ['Size', ({ specs }) => specs.ramGb ?? 0],
+  };
+
+const CHOICES: Array<[name: string, choices: Array<[string, string]>]> = [
+  [
+    'arch',
+    [
+      ['x86', 'x86'],
+      ['arm', 'Arm'],
+    ],
+  ],
+  [
+    'cpu',
+    [
+      ['shared', 'Shared CPU'],
+      ['dedicated', 'Dedicated CPU'],
+    ],
+  ],
+  ['stock', [['1', 'In stock only']]],
+];
+
+const OfferCell = ({
+  isLowest,
+  now,
+  offer,
+  since,
+}: {
+  isLowest: boolean;
+  now: number;
+  offer: Offer | undefined;
+  since: number | undefined;
+}) => {
   if (offer === undefined || offer.priceMonthly === null) {
     return (
       <td>
@@ -56,63 +112,225 @@ const OfferCell = ({
 
   const price = (
     <Price
-      ipv4={0.5}
+      ipv4={IPV4}
       net={offer.priceMonthly}
     />
   );
 
   return (
-    <td>
+    <td className="narrow whitespace-nowrap">
       {offer.available === 1 ? (
-        <span className="font-semibold">{price}</span>
+        <span className="flex items-center gap-2">
+          <span className="size-2.5 rounded-full bg-cheaper" />
+          <span className="sr-only">In stock: </span>
+          <span
+            className={
+              isLowest
+                ? 'rounded-xs bg-tag px-1.5 font-bold text-tag-ink'
+                : 'font-semibold'
+            }
+          >
+            {price}
+          </span>
+        </span>
       ) : (
-        <s className="text-muted">
-          <span className="sr-only">Sold out: </span>
-          {price}
-        </s>
+        <span className="flex items-center gap-2 text-muted">
+          <span className="size-2.5 rounded-full ring-2 ring-inset ring-dearer" />
+          <span>
+            <span className="sr-only">Sold out: </span>
+            <s>{price}</s>
+            {since !== undefined && (
+              <span className="block text-xs">
+                {`for ${formatDuration(now - since)}`}
+              </span>
+            )}
+          </span>
+        </span>
       )}
     </td>
   );
 };
 
 const Cloud = ({ loaderData }: Route.ComponentProps) => {
-  const { now, products } = loaderData;
+  const { now, products, stockSince } = loaderData;
+  const [params, setParams] = useSearchParams();
+
+  useAutoRefresh();
+
+  const sortKey = params.get('sort') ?? 'size';
+  const [, sortBy] = SORTS[sortKey] ?? ['', lowestPrice];
+  const setParam = (name: string, value: string) => {
+    setParams(
+      (previous) => {
+        if (value === '') {
+          previous.delete(name);
+        } else {
+          previous.set(name, value);
+        }
+
+        return previous;
+      },
+      { preventScrollReset: true, replace: true },
+    );
+  };
+
+  const shown = products
+    .filter(
+      ({ offers: places, specs }) =>
+        [null, specs.arch].includes(params.get('arch')) &&
+        [null, specs.cpuType].includes(params.get('cpu')) &&
+        (params.get('stock') !== '1' || places.some(isInStock)),
+    )
+    .toSorted((a, b) => sortBy(a) - sortBy(b));
   const known = new Set(CATEGORIES.map(([id]) => id));
   const groups = [
     ...CATEGORIES,
     ...[...new Set(products.map(({ specs }) => specs.category ?? ''))]
       .filter((id) => !known.has(id))
       .map((id): [string, string, string] => [id, id, '']),
-  ];
+  ].map(([id, title, text]) => ({
+    id,
+    rows: shown.filter(({ specs }) => (specs.category ?? '') === id),
+    text,
+    title,
+  }));
+
+  const offers = products.flatMap((product) => product.offers.filter(isSold));
+  const inStock = offers.filter(isInStock);
+  const soldOut = products.filter(
+    (product) => !product.offers.some(isInStock),
+  ).length;
+  const stocked = products.filter((product) => product.offers.some(isInStock));
+  const perCore = Math.min(
+    ...stocked.map((product) => perUnit(product, 'cores')),
+  );
+  const perGb = Math.min(
+    ...stocked.map((product) => perUnit(product, 'ramGb')),
+  );
 
   return (
     <>
       <PageHeader title="Cloud prices and stock">
-        Monthly prices per location. Crossed-out prices are sold out there. Data
-        from {formatDateTime(now)}.
+        Every server type in every location, checked once a minute. The cheapest
+        location in stock is on the yellow tag.
       </PageHeader>
-      {groups.map(([id, title, text]) => {
-        const rows = products
-          .filter(({ specs }) => specs.category === id)
-          .toSorted(
-            (a, b) =>
-              byName.compare(a.specs.arch ?? '', b.specs.arch ?? '') ||
-              (a.specs.ramGb ?? 0) - (b.specs.ramGb ?? 0),
-          );
 
-        return rows.length === 0 ? null : (
+      <Figures
+        items={[
+          {
+            label: 'In stock',
+            note: `of ${offers.length} type and location pairs`,
+            value: inStock.length,
+          },
+          {
+            label: 'Sold out everywhere',
+            note: `of ${products.length} types`,
+            value: soldOut,
+          },
+          {
+            label: 'Cheapest vCPU',
+            note: 'per month, in stock',
+            value: <Price net={perCore} />,
+          },
+          {
+            label: 'Cheapest GB of memory',
+            note: 'per month, in stock',
+            value: <Price net={perGb} />,
+          },
+        ]}
+      />
+      <h2 className="mb-4 mt-12 text-lg">Types in stock by location</h2>
+      <ul className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
+        {LOCATION_ORDER.map((location) => {
+          const here = offers.filter((offer) => offer.location === location);
+          const count = here.filter(isInStock).length;
+
+          return (
+            <li key={location}>
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="narrow">{cityOf(location)}</span>
+                <span className="text-sm text-muted">
+                  <strong className="text-ink">{count}</strong> of {here.length}
+                </span>
+              </span>
+              <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-raised">
+                <span
+                  className="block h-full rounded-full bg-cheaper"
+                  style={{
+                    width: `${(count / (here.length || 1)) * PERCENT}%`,
+                  }}
+                />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-12 flex flex-wrap items-center gap-2">
+        {CHOICES.map(([name, choices]) => (
+          <div
+            className="flex gap-1.5 pe-3"
+            key={name}
+          >
+            {choices.map(([value, label]) => {
+              const isActive = params.get(name) === value;
+
+              return (
+                <button
+                  aria-pressed={isActive}
+                  className="chip text-sm"
+                  key={value}
+                  onClick={() => {
+                    setParam(name, isActive ? '' : value);
+                  }}
+                  type="button"
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+        <label className="flex items-center gap-2 lg:ms-auto">
+          <span className="text-sm text-muted">Sort</span>
+          <select
+            className="field"
+            onChange={(event) => {
+              setParam('sort', event.target.value);
+            }}
+            value={sortKey}
+          >
+            {Object.entries(SORTS).map(([value, [text]]) => (
+              <option
+                key={value}
+                value={value}
+              >
+                {text}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {shown.length === 0 && (
+        <p className="panel mt-6">
+          No cloud type matches all of these. Switch one of them off.
+        </p>
+      )}
+
+      {groups.map(({ id, rows, text, title }) =>
+        rows.length === 0 ? null : (
           <section
-            className="mb-10"
+            className="mt-10"
             key={id}
           >
-            <h2 className="text-xl">{title}</h2>
-            <p className="mb-3 text-muted">{text}</p>
+            <h2 className="text-2xl">{title}</h2>
+            <p className="mb-3 mt-1 text-muted">{text}</p>
             <div className="table-scroll">
               <table>
                 <thead>
                   <tr>
                     <th scope="col">Type</th>
-                    <th scope="col">Size</th>
                     {LOCATION_ORDER.map((location) => (
                       <th
                         key={location}
@@ -121,39 +339,80 @@ const Cloud = ({ loaderData }: Route.ComponentProps) => {
                         {cityOf(location)}
                       </th>
                     ))}
+                    <th
+                      className="number"
+                      scope="col"
+                    >
+                      Per vCPU
+                    </th>
+                    <th
+                      className="number"
+                      scope="col"
+                    >
+                      Per GB memory
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map(({ id: productId, name, offers, specs }) => (
-                    <tr key={productId}>
-                      <th scope="row">
-                        <Link
-                          className="text-link text-base font-semibold"
-                          to={`/${productId.replace(':', '/')}`}
+                  {rows.map((product) => {
+                    const { id: productId, name, specs } = product;
+                    const lowest = lowestPrice(product);
+                    const isDearerElsewhere = product.offers
+                      .filter(isInStock)
+                      .some(({ priceMonthly }) => (priceMonthly ?? 0) > lowest);
+
+                    return (
+                      <tr key={productId}>
+                        <th
+                          className="whitespace-nowrap"
+                          scope="row"
                         >
-                          {name}
-                        </Link>
-                      </th>
-                      <td className="narrow whitespace-nowrap">
-                        {specs.cores} vCPU{specs.arch === 'arm' ? ' Arm' : ''},{' '}
-                        {specs.ramGb} GB, {formatGb(specs.diskGb ?? 0)}
-                      </td>
-                      {LOCATION_ORDER.map((location) => (
-                        <OfferCell
-                          key={location}
-                          location={location}
-                          offers={offers}
-                        />
-                      ))}
-                    </tr>
-                  ))}
+                          <Link
+                            className="font-semibold hover:underline"
+                            to={`/${productId.replace(':', '/')}`}
+                          >
+                            {name}
+                          </Link>
+                          <span className="narrow block text-sm text-muted">
+                            {specs.cores} vCPU
+                            {specs.arch === 'arm' ? ' Arm' : ''}, {specs.ramGb}{' '}
+                            GB, {formatGb(specs.diskGb ?? 0)}
+                          </span>
+                        </th>
+                        {LOCATION_ORDER.map((location) => {
+                          const offer = product.offers.find(
+                            (item) => item.location === location,
+                          );
+
+                          return (
+                            <OfferCell
+                              isLowest={
+                                isDearerElsewhere &&
+                                offer?.priceMonthly === lowest
+                              }
+                              key={location}
+                              now={now}
+                              offer={offer}
+                              since={stockSince[`${productId}|${location}`]}
+                            />
+                          );
+                        })}
+                        <td className="number narrow">
+                          <Price net={perUnit(product, 'cores')} />
+                        </td>
+                        <td className="number narrow">
+                          <Price net={perUnit(product, 'ramGb')} />
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           </section>
-        );
-      })}
-      <p className="max-w-3xl text-muted">
+        ),
+      )}
+      <p className="mt-8 max-w-[65ch] text-muted">
         Stock comes from Hetzner&apos;s own API, which calls it an indicator and
         not a guarantee. New accounts can also have lower limits.
       </p>

@@ -18,10 +18,10 @@ const toneOf = ({ field, newValue, oldValue }: ChangeEvent) => {
 };
 
 export const ChangeList = ({ changes }: { changes: ChangeEvent[] }) => (
-  <ol className="divide-y divide-line rounded-md border border-line bg-surface">
+  <ol className="divide-y divide-line">
     {changes.map((change) => (
       <li
-        className="grid gap-x-5 gap-y-0.5 px-4 py-3 sm:grid-cols-[10rem_9rem_1fr_auto]"
+        className="grid gap-x-5 gap-y-0.5 py-3 sm:grid-cols-[10rem_9rem_1fr_auto]"
         key={change.id}
       >
         <time

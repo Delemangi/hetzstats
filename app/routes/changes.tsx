@@ -63,12 +63,12 @@ const Tabs = ({
 }) => (
   <nav
     aria-label={label}
-    className="flex flex-wrap gap-1"
+    className="flex flex-wrap gap-1.5"
   >
     {items.map(([value, text]) => (
       <Link
         aria-current={value === active ? 'true' : undefined}
-        className={`rounded-sm px-3 py-2 ${value === active ? 'bg-tag font-semibold text-tag-ink' : 'text-link'}`}
+        className="chip text-sm"
         key={value}
         preventScrollReset
         to={hrefTo(value)}
@@ -125,7 +125,7 @@ const Changes = ({ loaderData }: Route.ComponentProps) => {
       {changes.length > 0 ? (
         <ChangeList changes={changes} />
       ) : (
-        <p className="rounded-md border border-line bg-surface p-6">
+        <p className="panel">
           Nothing of this kind has changed since recording began.
         </p>
       )}

@@ -14,6 +14,7 @@ export default [
     route('auction/market', 'routes/auction-market.tsx'),
     route('auction/:id', 'routes/auction-server.tsx'),
     route('prices', 'routes/prices.tsx'),
+    route('cpus/:slug', 'routes/cpu.tsx'),
     route('compare', 'routes/compare.tsx'),
     route('changes', 'routes/changes.tsx'),
     route('api', 'routes/api-docs.tsx'),

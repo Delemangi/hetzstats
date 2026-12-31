@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, max } from 'drizzle-orm';
 
 import type { Point } from '../../app/lib/history.ts';
 import type { Database } from '../db/client.ts';
@@ -108,3 +108,26 @@ export const loadGaps = (database: Database, source: SourceName) =>
     .select({ from: sourceGaps.from, to: sourceGaps.to })
     .from(sourceGaps)
     .where(eq(sourceGaps.source, source));
+
+// When the stock of each offer last changed, keyed by `product|location`.
+// Offers whose stock never changed since recording began are left out.
+export const loadStockSince = async (
+  database: Database,
+): Promise<Partial<Record<string, number>>> => {
+  const rows = await database
+    .select({
+      at: max(changes.at),
+      location: changes.location,
+      productId: changes.productId,
+    })
+    .from(changes)
+    .where(and(eq(changes.field, 'available'), isNotNull(changes.oldValue)))
+    .groupBy(changes.productId, changes.location);
+
+  return Object.fromEntries(
+    rows.map(({ at, location, productId }) => [
+      `${productId}|${location}`,
+      at ?? 0,
+    ]),
+  );
+};

@@ -1,10 +1,8 @@
-import { Link } from 'react-router';
+import { useState } from 'react';
 
 import { PageHeader, Section } from '@/components/page.tsx';
-import { Price, VerdictLabel } from '@/components/price.tsx';
-import { cpuSpec } from '@/data/cpus.ts';
+import { PriceGuideTable } from '@/components/price-guide-table.tsx';
 import { formatDate } from '@/lib/format.ts';
-import { goodPrice } from '@/lib/guidance.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
 import { buildPriceGuide } from '~/queries/price-guide.ts';
 import {
@@ -40,87 +38,38 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
 
 const Prices = ({ loaderData }: Route.ComponentProps) => {
   const { left, rows, since, total } = loaderData;
+  const [query, setQuery] = useState('');
+  const shown = rows.filter(({ cpu }) =>
+    cpu.toLowerCase().includes(query.trim().toLowerCase()),
+  );
 
   return (
     <>
       <PageHeader title="What to pay in the auction">
         The usual price is the median for that CPU and RAM size. A good price is
-        in the cheapest quarter and at least 5% below usual.
+        in the cheapest quarter and at least 5% below usual. The dot is the
+        cheapest one on offer now.
       </PageHeader>
 
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">CPU and RAM</th>
-              <th scope="col">Cores</th>
-              <th scope="col">Good below</th>
-              <th scope="col">Usual price</th>
-              <th scope="col">Lowest seen</th>
-              <th scope="col">Cheapest now</th>
-              <th scope="col">Verdict</th>
-              <th scope="col">On offer</th>
-              <th scope="col">Servers compared</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={`${row.cpuSlug}-${row.ramGb}`}>
-                <th scope="row">
-                  <Link
-                    className="text-link narrow text-base font-semibold"
-                    to={`/auction?cpu=${encodeURIComponent(row.cpu)}&ram=${row.ramGb}`}
-                  >
-                    {row.cpu}
-                  </Link>
-                  <span className="block">{row.ramGb} GB</span>
-                </th>
-                <td>{cpuSpec(row.cpuSlug, 1)?.cores ?? ''}</td>
-                <td className="font-semibold">
-                  <Price
-                    ipv4={1.7}
-                    net={goodPrice(row.summary)}
-                  />
-                </td>
-                <td className="font-semibold">
-                  <Price
-                    ipv4={1.7}
-                    net={row.summary.median}
-                  />
-                </td>
-                <td>
-                  <Price
-                    ipv4={1.7}
-                    net={row.summary.min}
-                  />
-                </td>
-                <td>
-                  {row.current === null ? (
-                    <span className="text-muted">None on offer</span>
-                  ) : (
-                    <Link
-                      className="text-link"
-                      to={`/auction/${row.current.id}`}
-                    >
-                      <Price
-                        ipv4={1.7}
-                        net={row.current.price}
-                      />
-                    </Link>
-                  )}
-                </td>
-                <td>
-                  {row.current !== null && (
-                    <VerdictLabel verdict={row.current.verdict} />
-                  )}
-                </td>
-                <td>{row.onOffer}</td>
-                <td>{row.summary.count}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <label className="mb-4 block max-w-xs">
+        <span className="mb-1.5 block text-sm font-semibold">Find a CPU</span>
+        <input
+          className="field w-full"
+          onChange={(event) => {
+            setQuery(event.target.value);
+          }}
+          placeholder="Ryzen, i7-8700"
+          type="search"
+          value={query}
+        />
+      </label>
+      {shown.length > 0 ? (
+        <PriceGuideTable rows={shown} />
+      ) : (
+        <p className="panel">
+          That CPU has not been seen often enough to name a usual price.
+        </p>
+      )}
 
       <Section title="How to use these numbers">
         <div className="max-w-prose space-y-3">

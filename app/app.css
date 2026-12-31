@@ -8,7 +8,7 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-rail: var(--rail);
+  --color-raised: var(--raised);
   --color-tag: var(--tag);
   --color-tag-ink: var(--tag-ink);
   --color-cheaper: var(--cheaper);
@@ -18,17 +18,22 @@
 
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#edf1f4, #0e1a2b);
-  --surface: light-dark(#ffffff, #15233a);
-  --ink: light-dark(#12263a, #e8eff6);
-  --muted: light-dark(#4d6275, #9db0c4);
-  --line: light-dark(#d3dce4, #2a3c56);
-  --rail: light-dark(#12263a, #3b5173);
+  --paper: light-dark(#f2f4fb, #0a1330);
+  --surface: light-dark(#ffffff, #101d45);
+  --raised: light-dark(#e6eaf7, #1a2a5e);
+  --ink: light-dark(#0c1840, #eef1fb);
+  --muted: light-dark(#515d85, #a3aed4);
+  --line: light-dark(#d5dbed, #23336b);
+  --track: light-dark(#cdd5ec, #2b3d7c);
   --tag: #ffd43b;
-  --tag-ink: #12263a;
-  --cheaper: light-dark(#0a6b50, #4cc9a0);
-  --dearer: light-dark(#a53a17, #f2946b);
-  --link: light-dark(#1a57c2, #8db6ff);
+  --tag-ink: #0c1840;
+  --tag-edge: #c99b00;
+  --cheaper: light-dark(#08704f, #46d3a2);
+  --dearer: light-dark(#b0381a, #ff9a78);
+  --link: light-dark(#1d4fc4, #9dbbff);
+  --kind-auction: light-dark(#b98500, #bb8a00);
+  --kind-cloud: light-dark(#2468dd, #3f8ff0);
+  --kind-dedicated: light-dark(#cf2f68, #e5588a);
   --series-1: light-dark(#1f6feb, #4c8dff);
   --series-2: light-dark(#c2410c, #e06a35);
   --series-3: light-dark(#0f8a6b, #1fa37f);
@@ -56,10 +61,15 @@
   h1,
   h2,
   h3 {
-    font-stretch: 112%;
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    font-stretch: 116%;
+    font-weight: 750;
+    letter-spacing: -0.02em;
     text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--tag);
+    color: var(--tag-ink);
   }
 
   :focus-visible {
@@ -85,7 +95,7 @@
 @utility field {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 6px;
   min-height: 2.5rem;
   padding-inline: 0.6rem;
 }
@@ -102,11 +112,128 @@
     text-decoration-thickness: 2px;
   }
 
-  /* Wide tables scroll inside their own box, never the page. */
-  .table-scroll {
+  /* Every price that can be ordered hangs on one of these. */
+  .price-tag {
+    background: var(--tag);
+    border-radius: 3px;
+    box-shadow: 0 3px 0 var(--tag-edge);
+    color: var(--tag-ink);
+    display: block;
+    padding: 1.1rem 1.25rem 1rem;
+  }
+
+  .panel {
+    background: var(--surface);
+    border-radius: 10px;
+    min-width: 0;
+    padding: 1.25rem;
+  }
+
+  .chip {
+    align-items: center;
     background: var(--surface);
     border: 1px solid var(--line);
+    border-radius: 999px;
+    display: inline-flex;
+    gap: 0.45rem;
+    min-height: 2.25rem;
+    padding-inline: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .chip:hover {
+    border-color: var(--muted);
+  }
+
+  .chip:is([aria-pressed="true"], [aria-current="true"], :has(:checked)) {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .chip:has(:focus-visible) {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+  }
+
+  .button {
+    align-items: center;
+    background: var(--raised);
     border-radius: 6px;
+    display: inline-flex;
+    font-weight: 600;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+  }
+
+  .button:hover {
+    background: var(--line);
+  }
+
+  .slider {
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    display: block;
+    height: 1.75rem;
+    width: 100%;
+  }
+
+  .slider::-webkit-slider-runnable-track {
+    background: linear-gradient(
+      to right,
+      var(--tag) var(--filled),
+      var(--track) var(--filled)
+    );
+    border-radius: 999px;
+    height: 0.5rem;
+  }
+
+  .slider::-moz-range-track {
+    background: linear-gradient(
+      to right,
+      var(--tag) var(--filled),
+      var(--track) var(--filled)
+    );
+    border-radius: 999px;
+    height: 0.5rem;
+  }
+
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    background: var(--tag);
+    border: 3px solid var(--tag-ink);
+    border-radius: 3px;
+    height: 1.5rem;
+    margin-top: -0.5rem;
+    width: 1.1rem;
+  }
+
+  .slider::-moz-range-thumb {
+    background: var(--tag);
+    border: 3px solid var(--tag-ink);
+    border-radius: 3px;
+    box-sizing: border-box;
+    height: 1.5rem;
+    width: 1.1rem;
+  }
+
+  .settings-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 18px 50px rgb(4 9 28 / 35%);
+    color: var(--ink);
+    inset: 3.75rem max(1rem, calc((100vw - 80rem) / 2)) auto auto;
+    margin: 0;
+    padding: 1.25rem;
+    position: absolute;
+    width: min(20rem, calc(100vw - 2rem));
+  }
+
+  /* Wide tables scroll inside their own box, never the page. */
+  .table-scroll {
     overflow-x: auto;
     position: relative;
   }
@@ -117,19 +244,36 @@
   }
 
   .table-scroll :is(th, td) {
-    padding: 0.55rem 0.8rem;
+    padding: 0.7rem 0.75rem;
     text-align: start;
-    vertical-align: top;
+    vertical-align: middle;
   }
 
-  .table-scroll th {
+  .table-scroll :is(th, td):first-child {
+    padding-inline-start: 0.25rem;
+  }
+
+  .table-scroll thead th {
+    border-bottom: 2px solid var(--line);
     color: var(--muted);
     font-size: 0.85rem;
     font-weight: 500;
     white-space: nowrap;
   }
 
+  .table-scroll tbody th {
+    font-weight: 400;
+  }
+
   .table-scroll tbody tr {
-    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .table-scroll tbody tr:hover {
+    background: var(--surface);
+  }
+
+  .table-scroll .number {
+    text-align: end;
   }
 }

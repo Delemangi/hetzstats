@@ -1,4 +1,4 @@
-import { and, asc, eq, gte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte } from 'drizzle-orm';
 
 import type { Guidance } from '../../app/lib/guidance.ts';
 import type { Database } from '../db/client.ts';
@@ -92,3 +92,12 @@ export const loadStats = (
       ),
     )
     .orderBy(asc(auctionStats.hour));
+
+// Servers that left the auction, newest first.
+export const loadExits = (database: Database, since: number, limit: number) =>
+  database
+    .select()
+    .from(auctionServers)
+    .where(gte(auctionServers.leftAt, since))
+    .orderBy(desc(auctionServers.leftAt))
+    .limit(limit);

@@ -1,3 +1,4 @@
+import { Alternatives } from '@/components/alternatives.tsx';
 import { ChangeList } from '@/components/change-list.tsx';
 import { Facts, PageHeader, Section } from '@/components/page.tsx';
 import { PriceHistory } from '@/components/price-history.tsx';
@@ -5,9 +6,11 @@ import { Price } from '@/components/price.tsx';
 import { cityOf } from '@/data/locations.ts';
 import { totalCost } from '@/lib/cost.ts';
 import { formatDate, formatPrice } from '@/lib/format.ts';
+import { alternativesTo } from '@/lib/market.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
 import { loadChanges, PRICE_FIELDS, STOCK_FIELDS } from '~/queries/changes.ts';
 import { loadProductHistory } from '~/queries/products.ts';
+import { loadRentalOptions } from '~/queries/rental-options.ts';
 import { currentTime, databaseOf } from '~/queries/shared.ts';
 
 import type { Route } from './+types/dedicated-model';
@@ -26,27 +29,40 @@ export const meta: Route.MetaFunction = ({ loaderData }) => {
 export const loader = async ({ context, params }: Route.LoaderArgs) => {
   const database = databaseOf(context);
   const id = `dedicated:${params.name}`;
-  const [data, changes] = await Promise.all([
+  const [data, changes, options] = await Promise.all([
     loadProductHistory(database, id, ['priceMonthly', 'setup']),
     loadChanges(database, {
       fields: [...PRICE_FIELDS, ...STOCK_FIELDS],
       limit: 15,
       productId: id,
     }),
+    loadRentalOptions(database, currentTime()),
   ]);
 
   if (data === null) {
     throw new Response(null, { status: 404 });
   }
 
-  return { ...data, changes, now: currentTime() };
+  return {
+    ...data,
+    // The auction does not say enough about GPUs to compare them.
+    alternatives: data.product.specs.gpu
+      ? null
+      : alternativesTo(
+          options,
+          `/dedicated/${params.name}`,
+          data.product.specs,
+        ),
+    changes,
+    now: currentTime(),
+  };
 };
 
 const TERMS = [1, 3, 6, 12, 24, 36];
 const IPV4 = 1.7;
 
 const DedicatedModel = ({ loaderData }: Route.ComponentProps) => {
-  const { changes, history, now, offers, product } = loaderData;
+  const { alternatives, changes, history, now, offers, product } = loaderData;
   const { specs } = product;
   const listed = offers.filter((item) => item.listed === 1);
   const [offer] = listed;
@@ -134,6 +150,8 @@ const DedicatedModel = ({ loaderData }: Route.ComponentProps) => {
           </table>
         </div>
       </Section>
+
+      {alternatives !== null && <Alternatives {...alternatives} />}
 
       <Section title="Monthly price history">
         <PriceHistory

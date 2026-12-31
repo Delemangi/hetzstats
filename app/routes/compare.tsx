@@ -1,11 +1,14 @@
-import { Link, useSearchParams } from 'react-router';
+import type { ShouldRevalidateFunctionArgs } from 'react-router';
 
-import { PageHeader } from '@/components/page.tsx';
-import { Price } from '@/components/price.tsx';
-import { cityOf } from '@/data/locations.ts';
-import { totalCost } from '@/lib/cost.ts';
+import { CostChart } from '@/components/cost-chart.tsx';
+import { NeedControls } from '@/components/need-controls.tsx';
+import { OptionTable } from '@/components/option-table.tsx';
+import { PageHeader, Panel } from '@/components/page.tsx';
+import { kindColor, KINDS, rankByCost } from '@/lib/market.ts';
+import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
 import { useSettings } from '@/lib/settings.ts';
+import { useNeed } from '@/lib/use-need.ts';
 import { loadRentalOptions } from '~/queries/rental-options.ts';
 import { currentTime, databaseOf } from '~/queries/shared.ts';
 
@@ -17,63 +20,31 @@ export const meta: Route.MetaFunction = () =>
     'Say what you need and for how long. See the cheapest Hetzner server including setup fees.',
   );
 
+export const shouldRevalidate = (change: ShouldRevalidateFunctionArgs) =>
+  onlyOnRefresh(change);
+
 export const loader = async ({ context }: Route.LoaderArgs) => ({
   options: await loadRentalOptions(databaseOf(context), currentTime()),
 });
 
-const FIELDS = [
-  { fallback: 12, label: 'Months', name: 'months' },
-  { fallback: 4, label: 'Cores at least', name: 'cores' },
-  { fallback: 16, label: 'GB RAM at least', name: 'ram' },
-  { fallback: 100, label: 'GB storage at least', name: 'disk' },
-] as const;
-const KINDS = ['Cloud', 'Dedicated', 'Auction'] as const;
 const SHOWN = 30;
 
 const Compare = ({ loaderData }: Route.ComponentProps) => {
-  const [params, setParams] = useSearchParams();
+  const { need, params, set } = useNeed();
   const { settings } = useSettings();
-
-  const read = (name: string, fallback: number) => {
-    const raw = params.get(name);
-    const value = Number(raw);
-
-    return raw === null || !Number.isFinite(value) || value < 0
-      ? fallback
-      : value;
-  };
-
-  const months = Math.max(1, read('months', 12));
-  const cores = read('cores', 4);
-  const ram = read('ram', 16);
-  const disk = read('disk', 100);
+  const { months } = need;
   const hidden = new Set((params.get('without') ?? '').split(','));
+  const matches = rankByCost(
+    loaderData.options.filter(({ kind }) => !hidden.has(kind)),
+    need,
+    settings.hasIpv4,
+  );
+  const bestOfKind = KINDS.flatMap((kind) => {
+    const option = matches.find((item) => item.kind === kind);
 
-  const set = (name: string, value: string) => {
-    setParams(
-      (previous) => {
-        previous.set(name, value);
-
-        return previous;
-      },
-      { preventScrollReset: true, replace: true },
-    );
-  };
-
-  const matches = loaderData.options
-    .filter(
-      (option) =>
-        !hidden.has(option.kind) &&
-        // An unknown core count is shown rather than silently dropped.
-        (option.cores === null || option.cores >= cores) &&
-        option.ramGb >= ram &&
-        option.diskGb >= disk,
-    )
-    .toSorted(
-      (a, b) =>
-        totalCost(a, months, settings.hasIpv4) -
-        totalCost(b, months, settings.hasIpv4),
-    );
+    return option === undefined ? [] : [option];
+  });
+  const shown = matches.slice(0, SHOWN);
 
   return (
     <>
@@ -81,121 +52,76 @@ const Compare = ({ loaderData }: Route.ComponentProps) => {
         Setup fees make a cheap monthly price expensive for short rentals. This
         ranks everything you can order now by what you pay in total.
       </PageHeader>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {FIELDS.map(({ fallback, label, name }) => (
-          <label
-            className="flex flex-col gap-1 text-sm"
-            key={name}
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[20rem_1fr]">
+        <div>
+          <NeedControls
+            className="grid gap-x-6 gap-y-3 max-lg:sm:grid-cols-2"
+            need={need}
+            onChange={set}
+          />
+          <fieldset className="mt-5 flex flex-wrap gap-1.5">
+            <legend className="mb-2 text-muted">Kinds of server</legend>
+            {KINDS.map((kind) => (
+              <label
+                className="chip cursor-pointer text-sm"
+                key={kind}
+              >
+                <input
+                  checked={!hidden.has(kind)}
+                  className="sr-only"
+                  onChange={(event) => {
+                    set(
+                      'without',
+                      KINDS.filter((other) =>
+                        other === kind
+                          ? !event.target.checked
+                          : hidden.has(other),
+                      ).join(','),
+                    );
+                  }}
+                  type="checkbox"
+                />
+                <span
+                  className="size-2.5 rounded-full"
+                  style={{ background: kindColor(kind) }}
+                />
+                {kind}
+              </label>
+            ))}
+          </fieldset>
+        </div>
+        {bestOfKind.length > 0 && (
+          <Panel
+            text="The cheapest match of each kind. Setup fees count for less the longer you keep the server."
+            title="How long will you keep it?"
           >
-            {label}
-            <input
-              className="field text-base"
-              inputMode="numeric"
-              min={name === 'months' ? 1 : 0}
-              onChange={(event) => {
-                set(name, event.target.value);
-              }}
-              type="number"
-              value={params.get(name) ?? fallback}
+            <CostChart
+              months={months}
+              options={bestOfKind}
             />
-          </label>
-        ))}
+          </Panel>
+        )}
       </div>
-      <fieldset className="mb-4 mt-3 flex flex-wrap items-center gap-x-6">
-        <legend className="sr-only">Kinds of server</legend>
-        {KINDS.map((kind) => (
-          <label
-            className="flex min-h-10 cursor-pointer items-center gap-2"
-            key={kind}
-          >
-            <input
-              checked={!hidden.has(kind)}
-              className="size-4 accent-(--link)"
-              onChange={(event) => {
-                set(
-                  'without',
-                  KINDS.filter((other) =>
-                    other === kind ? !event.target.checked : hidden.has(other),
-                  ).join(','),
-                );
-              }}
-              type="checkbox"
-            />
-            {kind}
-          </label>
-        ))}
-        <p
-          aria-live="polite"
-          className="ms-auto"
-        >
-          {matches.length > SHOWN
-            ? `${SHOWN} cheapest of ${matches.length} matches`
-            : `${matches.length} matches`}
-        </p>
-      </fieldset>
+      <p
+        aria-live="polite"
+        className="mb-2 mt-12 text-muted"
+      >
+        {matches.length > SHOWN
+          ? `${SHOWN} cheapest of ${matches.length} matches`
+          : `${matches.length} matches`}
+      </p>
 
       {matches.length === 0 ? (
-        <p className="rounded-md border border-line bg-surface p-6">
-          Nothing on offer is that large. Lower one of the minimums.
+        <p className="panel">
+          Nothing on offer is that large. Lower one of the sliders.
         </p>
       ) : (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Server</th>
-                <th scope="col">Kind</th>
-                <th scope="col">Cores</th>
-                <th scope="col">RAM</th>
-                <th scope="col">Storage</th>
-                <th scope="col">Per month</th>
-                <th scope="col">Setup</th>
-                <th scope="col">
-                  {months === 1 ? 'Total, 1 month' : `Total, ${months} months`}
-                </th>
-                <th scope="col">Location</th>
-              </tr>
-            </thead>
-            <tbody>
-              {matches.slice(0, SHOWN).map((option) => (
-                <tr key={option.id}>
-                  <th scope="row">
-                    <Link
-                      className="text-link narrow text-base font-semibold"
-                      to={option.href}
-                    >
-                      {option.name}
-                    </Link>
-                  </th>
-                  <td>{option.kind}</td>
-                  <td className="whitespace-nowrap">
-                    {option.cores ?? 'Not known'}
-                    {option.kind === 'Cloud' && ' vCPU'}
-                  </td>
-                  <td className="whitespace-nowrap">{option.ramGb} GB</td>
-                  <td className="narrow min-w-32">{option.storage}</td>
-                  <td>
-                    <Price
-                      ipv4={option.ipv4}
-                      net={option.monthly}
-                    />
-                  </td>
-                  <td>
-                    <Price net={option.setup} />
-                  </td>
-                  <td className="font-semibold">
-                    <Price net={totalCost(option, months, settings.hasIpv4)} />
-                  </td>
-                  <td className="narrow">
-                    {option.locations.map(cityOf).join(', ')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <OptionTable
+          months={months}
+          options={shown}
+        />
       )}
-      <p className="mt-4 max-w-3xl text-muted">
+      <p className="mt-6 max-w-[65ch] text-muted">
         A vCPU is a share of a physical core, or one thread of it, so four vCPUs
         do less work than four dedicated cores.
       </p>

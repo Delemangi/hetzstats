@@ -60,6 +60,8 @@ describe('totalCost', () => {
 describe('auction filter', () => {
   const server = {
     cpu: 'AMD Ryzen 5 3600',
+    cpuCount: 1,
+    cpuSlug: 'amd-ryzen-5-3600',
     ecc: 0,
     gpu: null,
     hddGb: 0,

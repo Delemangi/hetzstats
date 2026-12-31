@@ -17,6 +17,11 @@ export const formatAmount = (value: number) =>
 
 export const formatPrice = (value: number) => `€${formatAmount(value)}`;
 
+const wholeNumber = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+
+// For axes and other places where cents are noise.
+export const formatEuro = (value: number) => `€${wholeNumber.format(value)}`;
+
 const GB_PER_TB = 1_000;
 
 export const formatGb = (value: number) =>
@@ -72,6 +77,20 @@ export const formatDuration = (seconds: number) => {
   }
 
   return parts.slice(0, 2).join(' ') || 'under a minute';
+};
+
+const MINUTE = 60;
+const HOUR = 3_600;
+
+// Minutes and seconds in the last hour, otherwise hours or days.
+export const formatCountdown = (seconds: number) => {
+  if (seconds <= 0) {
+    return 'due now';
+  }
+
+  return seconds < HOUR
+    ? `${Math.floor(seconds / MINUTE)}:${String(seconds % MINUTE).padStart(2, '0')}`
+    : formatDuration(seconds);
 };
 
 // `[4000, 4000, 512]` becomes `2x 4 TB + 512 GB`.
