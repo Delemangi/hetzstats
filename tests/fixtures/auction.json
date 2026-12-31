@@ -1,0 +1,795 @@
+{
+  "server": [
+    {
+      "Id": 3139619,
+      "Hardware": {
+        "CPU": {
+          "Name": "Intel Core i7-6700",
+          "CoreCount": 1
+        },
+        "RAM": {
+          "RealSize": 16384,
+          "Size": 64,
+          "SizeUnit": "GB",
+          "Amount": 4,
+          "ecc": false
+        },
+        "Storage": {
+          "RealSize": 8192,
+          "Size": 4096,
+          "SizeUnit": "GB",
+          "Amount": 2,
+          "Disks": [
+            "4.0 TB Enterprise HDD",
+            "4.0 TB Enterprise HDD"
+          ],
+          "Details": {
+            "nvme": [],
+            "sata": [],
+            "hdd": [
+              4000,
+              4000
+            ],
+            "general": [
+              4000
+            ]
+          }
+        }
+      },
+      "Prices": {
+        "monthly": {
+          "EUR": 85,
+          "USD": 95
+        },
+        "hourly": {
+          "EUR": 0.1362,
+          "USD": 0.1522
+        },
+        "setup": {
+          "EUR": 0,
+          "USD": 0
+        },
+        "fixed": false
+      },
+      "IPPrices": {
+        "monthly": {
+          "EUR": 1.7,
+          "USD": 1.9
+        },
+        "hourly": {
+          "EUR": 0.0027,
+          "USD": 0.003
+        },
+        "Amount": 1
+      },
+      "Details": {
+        "Description": [
+          "IPv4",
+          "iNIC",
+          "ENT.HDD",
+          "INIC",
+          "Intel Core i7-6700",
+          "4x RAM 16384 MB DDR4",
+          "2x HDD SATA 4,0 TB Enterprise",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Information": [
+          "4 x RAM 16384 MB DDR4",
+          "2 x HDD SATA 4,0 TB Enterprise",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Specials": [
+          "IPv4",
+          "iNIC"
+        ],
+        "Traffic": "unlimited",
+        "Bandwidth": 1000,
+        "OS": [
+          "Rescue system"
+        ],
+        "Datacenter": {
+          "Name": "FSN1-DC1",
+          "Datacenter": "#FSN1-DC1"
+        }
+      },
+      "Timer": {
+        "ReduceNext": 105283,
+        "ReduceNextHr": "29 h 14 m",
+        "ReduceNextTimestamp": 1798845645
+      }
+    },
+    {
+      "Id": 3139562,
+      "Hardware": {
+        "CPU": {
+          "Name": "Intel Core i7-7700",
+          "CoreCount": 1
+        },
+        "RAM": {
+          "RealSize": 16384,
+          "Size": 64,
+          "SizeUnit": "GB",
+          "Amount": 4,
+          "ecc": false
+        },
+        "Storage": {
+          "RealSize": 512,
+          "Size": 256,
+          "SizeUnit": "GB",
+          "Amount": 2,
+          "Disks": [
+            "256 GB SSD",
+            "256 GB SSD"
+          ],
+          "Details": {
+            "nvme": [],
+            "sata": [
+              256,
+              256
+            ],
+            "hdd": [],
+            "general": [
+              256
+            ]
+          }
+        }
+      },
+      "Prices": {
+        "monthly": {
+          "EUR": 86,
+          "USD": 96
+        },
+        "hourly": {
+          "EUR": 0.1378,
+          "USD": 0.1538
+        },
+        "setup": {
+          "EUR": 0,
+          "USD": 0
+        },
+        "fixed": false
+      },
+      "IPPrices": {
+        "monthly": {
+          "EUR": 1.7,
+          "USD": 1.9
+        },
+        "hourly": {
+          "EUR": 0.0027,
+          "USD": 0.003
+        },
+        "Amount": 1
+      },
+      "Details": {
+        "Description": [
+          "IPv4",
+          "iNIC",
+          "SSD",
+          "INIC",
+          "Intel Core i7-7700",
+          "4x RAM 16384 MB DDR4",
+          "2x SSD SATA 256 GB",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Information": [
+          "4 x RAM 16384 MB DDR4",
+          "2 x SSD SATA 256 GB",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Specials": [
+          "IPv4",
+          "iNIC"
+        ],
+        "Traffic": "unlimited",
+        "Bandwidth": 1000,
+        "OS": [
+          "Rescue system"
+        ],
+        "Datacenter": {
+          "Name": "FSN1-DC14",
+          "Datacenter": "#FSN1-DC14"
+        }
+      },
+      "Timer": {
+        "ReduceNext": 4104,
+        "ReduceNextHr": "01 h 08 m",
+        "ReduceNextTimestamp": 1798744466
+      }
+    },
+    {
+      "Id": 3140259,
+      "Hardware": {
+        "CPU": {
+          "Name": "Intel Core i7-6700",
+          "CoreCount": 1
+        },
+        "RAM": {
+          "RealSize": 16384,
+          "Size": 64,
+          "SizeUnit": "GB",
+          "Amount": 4,
+          "ecc": false
+        },
+        "Storage": {
+          "RealSize": 512,
+          "Size": 256,
+          "SizeUnit": "GB",
+          "Amount": 2,
+          "Disks": [
+            "256 GB SSD",
+            "256 GB SSD"
+          ],
+          "Details": {
+            "nvme": [],
+            "sata": [
+              256,
+              256
+            ],
+            "hdd": [],
+            "general": [
+              256
+            ]
+          }
+        }
+      },
+      "Prices": {
+        "monthly": {
+          "EUR": 86,
+          "USD": 96
+        },
+        "hourly": {
+          "EUR": 0.1378,
+          "USD": 0.1538
+        },
+        "setup": {
+          "EUR": 0,
+          "USD": 0
+        },
+        "fixed": false
+      },
+      "IPPrices": {
+        "monthly": {
+          "EUR": 1.7,
+          "USD": 1.9
+        },
+        "hourly": {
+          "EUR": 0.0027,
+          "USD": 0.003
+        },
+        "Amount": 1
+      },
+      "Details": {
+        "Description": [
+          "IPv4",
+          "iNIC",
+          "SSD",
+          "INIC",
+          "Intel Core i7-6700",
+          "4x RAM 16384 MB DDR4",
+          "2x SSD SATA 256 GB",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Information": [
+          "4 x RAM 16384 MB DDR4",
+          "2 x SSD SATA 256 GB",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Specials": [
+          "IPv4",
+          "iNIC"
+        ],
+        "Traffic": "unlimited",
+        "Bandwidth": 1000,
+        "OS": [
+          "Rescue system"
+        ],
+        "Datacenter": {
+          "Name": "FSN1-DC3",
+          "Datacenter": "#FSN1-DC3"
+        }
+      },
+      "Timer": {
+        "ReduceNext": 10021,
+        "ReduceNextHr": "02 h 47 m",
+        "ReduceNextTimestamp": 1798750383
+      }
+    },
+    {
+      "Id": 3139588,
+      "Hardware": {
+        "CPU": {
+          "Name": "Intel Core i7-6700",
+          "CoreCount": 1
+        },
+        "RAM": {
+          "RealSize": 16384,
+          "Size": 64,
+          "SizeUnit": "GB",
+          "Amount": 4,
+          "ecc": false
+        },
+        "Storage": {
+          "RealSize": 960,
+          "Size": 480,
+          "SizeUnit": "GB",
+          "Amount": 2,
+          "Disks": [
+            "480 GB Datacenter SSD",
+            "480 GB Datacenter SSD"
+          ],
+          "Details": {
+            "nvme": [],
+            "sata": [
+              480,
+              480
+            ],
+            "hdd": [],
+            "general": [
+              480
+            ]
+          }
+        }
+      },
+      "Prices": {
+        "monthly": {
+          "EUR": 86,
+          "USD": 96
+        },
+        "hourly": {
+          "EUR": 0.1378,
+          "USD": 0.1538
+        },
+        "setup": {
+          "EUR": 0,
+          "USD": 0
+        },
+        "fixed": false
+      },
+      "IPPrices": {
+        "monthly": {
+          "EUR": 1.7,
+          "USD": 1.9
+        },
+        "hourly": {
+          "EUR": 0.0027,
+          "USD": 0.003
+        },
+        "Amount": 1
+      },
+      "Details": {
+        "Description": [
+          "IPv4",
+          "iNIC",
+          "DC",
+          "SSD",
+          "INIC",
+          "Intel Core i7-6700",
+          "4x RAM 16384 MB DDR4",
+          "2x SSD SATA 480 GB Datacenter",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Information": [
+          "4 x RAM 16384 MB DDR4",
+          "2 x SSD SATA 480 GB Datacenter",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Specials": [
+          "IPv4",
+          "iNIC"
+        ],
+        "Traffic": "unlimited",
+        "Bandwidth": 1000,
+        "OS": [
+          "Rescue system"
+        ],
+        "Datacenter": {
+          "Name": "FSN1-DC1",
+          "Datacenter": "#FSN1-DC1"
+        }
+      },
+      "Timer": {
+        "ReduceNext": 12018,
+        "ReduceNextHr": "03 h 20 m",
+        "ReduceNextTimestamp": 1798752380
+      }
+    },
+    {
+      "Id": 3139848,
+      "Hardware": {
+        "CPU": {
+          "Name": "Intel Core i7-6700",
+          "CoreCount": 1
+        },
+        "RAM": {
+          "RealSize": 16384,
+          "Size": 32,
+          "SizeUnit": "GB",
+          "Amount": 2,
+          "ecc": false
+        },
+        "Storage": {
+          "RealSize": 8192,
+          "Size": 4096,
+          "SizeUnit": "GB",
+          "Amount": 2,
+          "Disks": [
+            "4.0 TB Enterprise HDD",
+            "4.0 TB Enterprise HDD"
+          ],
+          "Details": {
+            "nvme": [],
+            "sata": [],
+            "hdd": [
+              4000,
+              4000
+            ],
+            "general": [
+              4000
+            ]
+          }
+        }
+      },
+      "Prices": {
+        "monthly": {
+          "EUR": 86,
+          "USD": 96
+        },
+        "hourly": {
+          "EUR": 0.1378,
+          "USD": 0.1538
+        },
+        "setup": {
+          "EUR": 0,
+          "USD": 0
+        },
+        "fixed": false
+      },
+      "IPPrices": {
+        "monthly": {
+          "EUR": 1.7,
+          "USD": 1.9
+        },
+        "hourly": {
+          "EUR": 0.0027,
+          "USD": 0.003
+        },
+        "Amount": 1
+      },
+      "Details": {
+        "Description": [
+          "IPv4",
+          "iNIC",
+          "ENT.HDD",
+          "INIC",
+          "Intel Core i7-6700",
+          "2x RAM 16384 MB DDR4",
+          "2x HDD SATA 4,0 TB Enterprise",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Information": [
+          "2 x RAM 16384 MB DDR4",
+          "2 x HDD SATA 4,0 TB Enterprise",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Specials": [
+          "IPv4",
+          "iNIC"
+        ],
+        "Traffic": "unlimited",
+        "Bandwidth": 1000,
+        "OS": [
+          "Rescue system"
+        ],
+        "Datacenter": {
+          "Name": "FSN1-DC1",
+          "Datacenter": "#FSN1-DC1"
+        }
+      },
+      "Timer": {
+        "ReduceNext": 14308,
+        "ReduceNextHr": "03 h 58 m",
+        "ReduceNextTimestamp": 1798754670
+      }
+    },
+    {
+      "Id": 3139893,
+      "Hardware": {
+        "CPU": {
+          "Name": "Intel Core i7-7700",
+          "CoreCount": 1
+        },
+        "RAM": {
+          "RealSize": 16384,
+          "Size": 32,
+          "SizeUnit": "GB",
+          "Amount": 2,
+          "ecc": false
+        },
+        "Storage": {
+          "RealSize": 1024,
+          "Size": 512,
+          "SizeUnit": "GB",
+          "Amount": 2,
+          "Disks": [
+            "512 GB SSD",
+            "512 GB SSD"
+          ],
+          "Details": {
+            "nvme": [],
+            "sata": [
+              512,
+              512
+            ],
+            "hdd": [],
+            "general": [
+              512
+            ]
+          }
+        }
+      },
+      "Prices": {
+        "monthly": {
+          "EUR": 86,
+          "USD": 96
+        },
+        "hourly": {
+          "EUR": 0.1378,
+          "USD": 0.1538
+        },
+        "setup": {
+          "EUR": 0,
+          "USD": 0
+        },
+        "fixed": false
+      },
+      "IPPrices": {
+        "monthly": {
+          "EUR": 1.7,
+          "USD": 1.9
+        },
+        "hourly": {
+          "EUR": 0.0027,
+          "USD": 0.003
+        },
+        "Amount": 1
+      },
+      "Details": {
+        "Description": [
+          "IPv4",
+          "iNIC",
+          "SSD",
+          "INIC",
+          "Intel Core i7-7700",
+          "2x RAM 16384 MB DDR4",
+          "2x SSD SATA 512 GB",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Information": [
+          "2 x RAM 16384 MB DDR4",
+          "2 x SSD SATA 512 GB",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Specials": [
+          "IPv4",
+          "iNIC"
+        ],
+        "Traffic": "unlimited",
+        "Bandwidth": 1000,
+        "OS": [
+          "Rescue system"
+        ],
+        "Datacenter": {
+          "Name": "FSN1-DC1",
+          "Datacenter": "#FSN1-DC1"
+        }
+      },
+      "Timer": {
+        "ReduceNext": 18508,
+        "ReduceNextHr": "05 h 08 m",
+        "ReduceNextTimestamp": 1798758870
+      }
+    },
+    {
+      "Id": 3141056,
+      "Hardware": {
+        "CPU": {
+          "Name": "Intel Core i7-7700",
+          "CoreCount": 1
+        },
+        "RAM": {
+          "RealSize": 16384,
+          "Size": 64,
+          "SizeUnit": "GB",
+          "Amount": 4,
+          "ecc": false
+        },
+        "Storage": {
+          "RealSize": 1024,
+          "Size": 512,
+          "SizeUnit": "GB",
+          "Amount": 2,
+          "Disks": [
+            "512 GB SSD",
+            "512 GB SSD"
+          ],
+          "Details": {
+            "nvme": [],
+            "sata": [
+              512,
+              512
+            ],
+            "hdd": [],
+            "general": [
+              512
+            ]
+          }
+        }
+      },
+      "Prices": {
+        "monthly": {
+          "EUR": 119,
+          "USD": 133
+        },
+        "hourly": {
+          "EUR": 0.1907,
+          "USD": 0.2131
+        },
+        "setup": {
+          "EUR": 0,
+          "USD": 0
+        },
+        "fixed": false
+      },
+      "IPPrices": {
+        "monthly": {
+          "EUR": 1.7,
+          "USD": 1.9
+        },
+        "hourly": {
+          "EUR": 0.0027,
+          "USD": 0.003
+        },
+        "Amount": 1
+      },
+      "Details": {
+        "Description": [
+          "IPv4",
+          "GPU",
+          "iNIC",
+          "SSD",
+          "GPU",
+          "INIC",
+          "Intel Core i7-7700",
+          "4x RAM 16384 MB DDR4",
+          "2x SSD SATA 512 GB",
+          "GPU - GeForce GTX 1080",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Information": [
+          "4 x RAM 16384 MB DDR4",
+          "2 x SSD SATA 512 GB",
+          "GPU - GeForce GTX 1080",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Specials": [
+          "IPv4",
+          "GPU",
+          "iNIC"
+        ],
+        "Traffic": "unlimited",
+        "Bandwidth": 1000,
+        "OS": [
+          "Rescue system"
+        ],
+        "Datacenter": {
+          "Name": "NBG1-DC1",
+          "Datacenter": "#NBG1-DC1"
+        }
+      },
+      "Timer": {
+        "ReduceNext": 17129,
+        "ReduceNextHr": "04 h 45 m",
+        "ReduceNextTimestamp": 1798757491
+      }
+    },
+    {
+      "Id": 3139770,
+      "Hardware": {
+        "CPU": {
+          "Name": "Intel Core i7-6700",
+          "CoreCount": 1
+        },
+        "RAM": {
+          "RealSize": 16384,
+          "Size": 64,
+          "SizeUnit": "GB",
+          "Amount": 4,
+          "ecc": false
+        },
+        "Storage": {
+          "RealSize": 1024,
+          "Size": 512,
+          "SizeUnit": "GB",
+          "Amount": 2,
+          "Disks": [
+            "512 GB SSD",
+            "512 GB SSD"
+          ],
+          "Details": {
+            "nvme": [
+              512,
+              512
+            ],
+            "sata": [],
+            "hdd": [],
+            "general": [
+              512
+            ]
+          }
+        }
+      },
+      "Prices": {
+        "monthly": {
+          "EUR": 86,
+          "USD": 96
+        },
+        "hourly": {
+          "EUR": 0.1378,
+          "USD": 0.1538
+        },
+        "setup": {
+          "EUR": 0,
+          "USD": 0
+        },
+        "fixed": false
+      },
+      "IPPrices": {
+        "monthly": {
+          "EUR": 1.7,
+          "USD": 1.9
+        },
+        "hourly": {
+          "EUR": 0.0027,
+          "USD": 0.003
+        },
+        "Amount": 1
+      },
+      "Details": {
+        "Description": [
+          "IPv4",
+          "iNIC",
+          "NVME",
+          "SSD",
+          "INIC",
+          "Intel Core i7-6700",
+          "4x RAM 16384 MB DDR4",
+          "2x SSD M.2 NVMe 512 GB",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Information": [
+          "4 x RAM 16384 MB DDR4",
+          "2 x SSD M.2 NVMe 512 GB",
+          "NIC 1 Gbit - Intel I219-LM"
+        ],
+        "Specials": [
+          "IPv4",
+          "iNIC"
+        ],
+        "Traffic": "unlimited",
+        "Bandwidth": 1000,
+        "OS": [
+          "Rescue system"
+        ],
+        "Datacenter": {
+          "Name": "FSN1-DC15",
+          "Datacenter": "#FSN1-DC15"
+        }
+      },
+      "Timer": {
+        "ReduceNext": 37752,
+        "ReduceNextHr": "10 h 29 m",
+        "ReduceNextTimestamp": 1798778114
+      }
+    }
+  ]
+}

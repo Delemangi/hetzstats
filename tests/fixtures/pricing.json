@@ -1,0 +1,300 @@
+{
+  "pricing": {
+    "currency": "EUR",
+    "vat_rate": "0.000000",
+    "primary_ips": [
+      {
+        "type": "ipv4",
+        "prices": [
+          {
+            "location": "fsn1",
+            "price_hourly": {
+              "net": "0.0008000000",
+              "gross": "0.0008000000000000"
+            },
+            "price_monthly": {
+              "net": "0.5000000000",
+              "gross": "0.5000000000000000"
+            }
+          },
+          {
+            "location": "nbg1",
+            "price_hourly": {
+              "net": "0.0008000000",
+              "gross": "0.0008000000000000"
+            },
+            "price_monthly": {
+              "net": "0.5000000000",
+              "gross": "0.5000000000000000"
+            }
+          },
+          {
+            "location": "hel1",
+            "price_hourly": {
+              "net": "0.0008000000",
+              "gross": "0.0008000000000000"
+            },
+            "price_monthly": {
+              "net": "0.5000000000",
+              "gross": "0.5000000000000000"
+            }
+          },
+          {
+            "location": "ash",
+            "price_hourly": {
+              "net": "0.0008000000",
+              "gross": "0.0008000000000000"
+            },
+            "price_monthly": {
+              "net": "0.5000000000",
+              "gross": "0.5000000000000000"
+            }
+          },
+          {
+            "location": "hil",
+            "price_hourly": {
+              "net": "0.0008000000",
+              "gross": "0.0008000000000000"
+            },
+            "price_monthly": {
+              "net": "0.5000000000",
+              "gross": "0.5000000000000000"
+            }
+          },
+          {
+            "location": "sin",
+            "price_hourly": {
+              "net": "0.0008000000",
+              "gross": "0.0008000000000000"
+            },
+            "price_monthly": {
+              "net": "0.5000000000",
+              "gross": "0.5000000000000000"
+            }
+          }
+        ]
+      }
+    ],
+    "floating_ips": [
+      {
+        "type": "ipv4",
+        "prices": [
+          {
+            "location": "fsn1",
+            "price_monthly": {
+              "net": "3.0000000000",
+              "gross": "3.0000000000000000"
+            }
+          },
+          {
+            "location": "nbg1",
+            "price_monthly": {
+              "net": "3.0000000000",
+              "gross": "3.0000000000000000"
+            }
+          },
+          {
+            "location": "hel1",
+            "price_monthly": {
+              "net": "3.0000000000",
+              "gross": "3.0000000000000000"
+            }
+          },
+          {
+            "location": "ash",
+            "price_monthly": {
+              "net": "3.0000000000",
+              "gross": "3.0000000000000000"
+            }
+          },
+          {
+            "location": "hil",
+            "price_monthly": {
+              "net": "3.0000000000",
+              "gross": "3.0000000000000000"
+            }
+          },
+          {
+            "location": "sin",
+            "price_monthly": {
+              "net": "3.0000000000",
+              "gross": "3.0000000000000000"
+            }
+          }
+        ]
+      },
+      {
+        "type": "ipv6",
+        "prices": [
+          {
+            "location": "fsn1",
+            "price_monthly": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          },
+          {
+            "location": "nbg1",
+            "price_monthly": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          },
+          {
+            "location": "hel1",
+            "price_monthly": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          },
+          {
+            "location": "ash",
+            "price_monthly": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          },
+          {
+            "location": "hil",
+            "price_monthly": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          },
+          {
+            "location": "sin",
+            "price_monthly": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          }
+        ]
+      }
+    ],
+    "image": {
+      "price_per_gb_month": {
+        "net": "0.0143000000",
+        "gross": "0.0143000000000000"
+      }
+    },
+    "volume": {
+      "price_per_gb_month": {
+        "net": "0.0572000000",
+        "gross": "0.0572000000000000"
+      }
+    },
+    "server_backup": {
+      "percentage": "20.0000000000"
+    },
+    "load_balancer_types": [
+      {
+        "id": 1,
+        "name": "lb11",
+        "prices": [
+          {
+            "location": "fsn1",
+            "price_hourly": {
+              "net": "0.0112000000",
+              "gross": "0.0112000000000000"
+            },
+            "price_monthly": {
+              "net": "6.9900000000",
+              "gross": "6.9900000000000000"
+            },
+            "included_traffic": 21990232555520,
+            "price_per_tb_traffic": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          },
+          {
+            "location": "nbg1",
+            "price_hourly": {
+              "net": "0.0112000000",
+              "gross": "0.0112000000000000"
+            },
+            "price_monthly": {
+              "net": "6.9900000000",
+              "gross": "6.9900000000000000"
+            },
+            "included_traffic": 21990232555520,
+            "price_per_tb_traffic": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          },
+          {
+            "location": "hel1",
+            "price_hourly": {
+              "net": "0.0112000000",
+              "gross": "0.0112000000000000"
+            },
+            "price_monthly": {
+              "net": "6.9900000000",
+              "gross": "6.9900000000000000"
+            },
+            "included_traffic": 21990232555520,
+            "price_per_tb_traffic": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          },
+          {
+            "location": "ash",
+            "price_hourly": {
+              "net": "0.0112000000",
+              "gross": "0.0112000000000000"
+            },
+            "price_monthly": {
+              "net": "6.9900000000",
+              "gross": "6.9900000000000000"
+            },
+            "included_traffic": 1099511627776,
+            "price_per_tb_traffic": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          },
+          {
+            "location": "hil",
+            "price_hourly": {
+              "net": "0.0112000000",
+              "gross": "0.0112000000000000"
+            },
+            "price_monthly": {
+              "net": "6.9900000000",
+              "gross": "6.9900000000000000"
+            },
+            "included_traffic": 1099511627776,
+            "price_per_tb_traffic": {
+              "net": "1.0000000000",
+              "gross": "1.0000000000000000"
+            }
+          },
+          {
+            "location": "sin",
+            "price_hourly": {
+              "net": "0.0112000000",
+              "gross": "0.0112000000000000"
+            },
+            "price_monthly": {
+              "net": "6.9900000000",
+              "gross": "6.9900000000000000"
+            },
+            "included_traffic": 1099511627776,
+            "price_per_tb_traffic": {
+              "net": "7.4000000000",
+              "gross": "7.4000000000000000"
+            }
+          }
+        ]
+      }
+    ],
+    "floating_ip": {
+      "price_monthly": {
+        "net": "3.0000000000",
+        "gross": "3.0000000000000000"
+      }
+    }
+  }
+}

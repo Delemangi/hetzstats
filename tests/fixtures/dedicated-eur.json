@@ -1,0 +1,387 @@
+{
+  "server": [
+    {
+      "name": "AX42",
+      "product": {
+        "id": 169048,
+        "key": 169048,
+        "productKey": "ROBOT_1719+ROBOT_1266",
+        "category": "Dedicated Root Server AX",
+        "matrixName": "AX Servers",
+        "link": "https://www.hetzner.com/dedicated-rootserver/ax42/configurator/",
+        "detailLink": "dedicated-rootserver/ax42/",
+        "instantAvailable": true,
+        "variationCount": 2
+      },
+      "variations": [
+        {
+          "ram": [
+            {
+              "RealSize": 64,
+              "Size": 64,
+              "SizeUnit": "GB",
+              "Amount": 1,
+              "Generation": "DDR5",
+              "Type": null
+            }
+          ],
+          "drive": [
+            {
+              "RealSize": 512,
+              "Size": 512,
+              "SizeUnit": "GB",
+              "Amount": 2,
+              "Generation": null,
+              "Type": "NVMe",
+              "DCEdition": 0
+            }
+          ]
+        },
+        {
+          "ram": [
+            {
+              "RealSize": 64,
+              "Size": 64,
+              "SizeUnit": "GB",
+              "Amount": 1,
+              "Generation": "DDR5",
+              "Type": "ECC"
+            }
+          ],
+          "drive": [
+            {
+              "RealSize": 512,
+              "Size": 512,
+              "SizeUnit": "GB",
+              "Amount": 2,
+              "Generation": null,
+              "Type": "NVMe",
+              "DCEdition": 0
+            }
+          ]
+        }
+      ],
+      "priceData": {
+        "price": 99,
+        "hourPrice": 0.1586,
+        "setupPrice": 49,
+        "maxPrice": 99,
+        "ipPrice": {
+          "Monthly": 1.7,
+          "Hourly": 0.0027,
+          "Amount": 1
+        }
+      },
+      "cpuData": {
+        "cpu": "AMD Ryzen™ 7 PRO 8700GE",
+        "cpuName": "AMD Ryzen™ 7 PRO 8700GE  Octa-Core Phoenix 1 (Zen4) Simultaneous Multithreading",
+        "cores": 8,
+        "threads": 16,
+        "cpuBenchmark": 0,
+        "cpuGeneration": "Octa-Core Phoenix 1 (Zen4)",
+        "frequency": 3.65
+      },
+      "gpuData": null,
+      "details": {
+        "traffic": "Unlimited",
+        "bandwidth": 1000,
+        "bandwidthMax": 1000,
+        "countries": [
+          {
+            "name": "Finland",
+            "shortcode": "fi"
+          },
+          {
+            "name": "Germany",
+            "shortcode": "de"
+          }
+        ],
+        "datacenter": {
+          "HEL1": {
+            "datacenter": "HEL1",
+            "countryShortCode": "fi",
+            "locationId": 5
+          },
+          "FSN1": {
+            "datacenter": "FSN1",
+            "countryShortCode": "de",
+            "locationId": 2
+          }
+        }
+      },
+      "filterData": {
+        "ramMin": 64,
+        "ramMax": 64,
+        "ramEcc": true,
+        "driveMin": 512,
+        "driveMax": 512,
+        "driveAmount": 2,
+        "driveCountDetailed": {
+          "HDD": 0,
+          "SATA": 0,
+          "NVMe": 2
+        },
+        "driveSizeDetailed": {
+          "HDD": 0,
+          "SATA": 0,
+          "NVMe": 512
+        }
+      },
+      "specials": [
+        "IPv4",
+        "ECC"
+      ]
+    },
+    {
+      "name": "GEX45",
+      "product": {
+        "id": 176525,
+        "key": 176525,
+        "productKey": "ROBOT_1768+ROBOT_1266",
+        "category": "Dedicated Root Server GPU",
+        "matrixName": "Dedicated GPU Servers",
+        "link": "https://www.hetzner.com/dedicated-rootserver/gex45/configurator/",
+        "detailLink": "dedicated-rootserver/gex45/",
+        "instantAvailable": true,
+        "variationCount": 1
+      },
+      "variations": [
+        {
+          "ram": [
+            {
+              "RealSize": 64,
+              "Size": 64,
+              "SizeUnit": "GB",
+              "Amount": 1,
+              "Generation": "DDR4",
+              "Type": null
+            }
+          ],
+          "drive": [
+            {
+              "RealSize": 512,
+              "Size": 512,
+              "SizeUnit": "GB",
+              "Amount": 2,
+              "Generation": null,
+              "Type": "NVMe",
+              "DCEdition": 0
+            }
+          ]
+        }
+      ],
+      "priceData": {
+        "price": 214,
+        "hourPrice": 0.3429,
+        "setupPrice": 209,
+        "maxPrice": 214,
+        "ipPrice": {
+          "Monthly": 1.7,
+          "Hourly": 0.0027,
+          "Amount": 1
+        }
+      },
+      "cpuData": {
+        "cpu": "Intel® Core™ i5-13500",
+        "cpuName": "Intel® Core™ i5-13500 14-Core Raptor Lake-S incl. Hyper-Threading Technology",
+        "cores": 14,
+        "threads": 20,
+        "cpuBenchmark": 0,
+        "cpuGeneration": "Raptor Lake-S",
+        "frequency": 2.5
+      },
+      "gpuData": {
+        "gpu": "NVIDIA RTX PRO™ 4000 Blackwell SFF Edition"
+      },
+      "details": {
+        "traffic": "Unlimited",
+        "bandwidth": 1000,
+        "bandwidthMax": 1000,
+        "countries": [
+          {
+            "name": "Finland",
+            "shortcode": "fi"
+          }
+        ],
+        "datacenter": {
+          "HEL1": {
+            "datacenter": "HEL1",
+            "countryShortCode": "fi",
+            "locationId": 5
+          }
+        }
+      },
+      "filterData": {
+        "ramMin": 64,
+        "ramMax": 64,
+        "ramEcc": false,
+        "driveMin": 512,
+        "driveMax": 512,
+        "driveAmount": 2,
+        "driveCountDetailed": {
+          "HDD": 0,
+          "SATA": 0,
+          "NVMe": 2
+        },
+        "driveSizeDetailed": {
+          "HDD": 0,
+          "SATA": 0,
+          "NVMe": 512
+        }
+      },
+      "specials": [
+        "IPv4"
+      ]
+    },
+    {
+      "name": "SX65",
+      "product": {
+        "id": 169056,
+        "key": 169056,
+        "productKey": "ROBOT_1738+ROBOT_1266",
+        "category": "Dedicated Root Server SX-Line",
+        "matrixName": "SX Servers",
+        "link": "https://www.hetzner.com/dedicated-rootserver/sx65/configurator/",
+        "detailLink": "dedicated-rootserver/sx65/",
+        "instantAvailable": true,
+        "variationCount": 2
+      },
+      "variations": [
+        {
+          "ram": [
+            {
+              "RealSize": 64,
+              "Size": 64,
+              "SizeUnit": "GB",
+              "Amount": 1,
+              "Generation": "DDR4",
+              "Type": "ECC"
+            }
+          ],
+          "drive": [
+            {
+              "RealSize": 1000,
+              "Size": 1,
+              "SizeUnit": "TB",
+              "Amount": 2,
+              "Generation": null,
+              "Type": "NVMe",
+              "DCEdition": 0
+            },
+            {
+              "RealSize": 22000,
+              "Size": 22,
+              "SizeUnit": "TB",
+              "Amount": 4,
+              "Generation": null,
+              "Type": "HDD",
+              "DCEdition": 0
+            }
+          ]
+        },
+        {
+          "ram": [
+            {
+              "RealSize": 128,
+              "Size": 128,
+              "SizeUnit": "GB",
+              "Amount": 1,
+              "Generation": "DDR4",
+              "Type": "ECC"
+            }
+          ],
+          "drive": [
+            {
+              "RealSize": 1000,
+              "Size": 1,
+              "SizeUnit": "TB",
+              "Amount": 2,
+              "Generation": null,
+              "Type": "NVMe",
+              "DCEdition": 0
+            },
+            {
+              "RealSize": 22000,
+              "Size": 22,
+              "SizeUnit": "TB",
+              "Amount": 4,
+              "Generation": null,
+              "Type": "HDD",
+              "DCEdition": 0
+            }
+          ]
+        }
+      ],
+      "priceData": {
+        "price": 274,
+        "hourPrice": 0.4391,
+        "setupPrice": 134,
+        "maxPrice": 274,
+        "ipPrice": {
+          "Monthly": 1.7,
+          "Hourly": 0.0027,
+          "Amount": 1
+        }
+      },
+      "cpuData": {
+        "cpu": "AMD Ryzen™ 7 3700X ",
+        "cpuName": "AMD Ryzen™ 7 3700X Octa-Core Matisse (Zen2) Simultaneous Multithreading",
+        "cores": 8,
+        "threads": 16,
+        "cpuBenchmark": 23875,
+        "cpuGeneration": "Matisse (Zen2)",
+        "frequency": 3.6
+      },
+      "gpuData": null,
+      "details": {
+        "traffic": "Unlimited",
+        "bandwidth": 1000,
+        "bandwidthMax": 1000,
+        "countries": [
+          {
+            "name": "Germany",
+            "shortcode": "de"
+          },
+          {
+            "name": "Finland",
+            "shortcode": "fi"
+          }
+        ],
+        "datacenter": {
+          "FSN1": {
+            "datacenter": "FSN1",
+            "countryShortCode": "de",
+            "locationId": 2
+          },
+          "HEL1": {
+            "datacenter": "HEL1",
+            "countryShortCode": "fi",
+            "locationId": 5
+          }
+        }
+      },
+      "filterData": {
+        "ramMin": 64,
+        "ramMax": 128,
+        "ramEcc": true,
+        "driveMin": 1000,
+        "driveMax": 22000,
+        "driveAmount": 4,
+        "driveCountDetailed": {
+          "HDD": 4,
+          "SATA": 0,
+          "NVMe": 2
+        },
+        "driveSizeDetailed": {
+          "HDD": 22000,
+          "SATA": 0,
+          "NVMe": 1000
+        }
+      },
+      "specials": [
+        "IPv4",
+        "ECC"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+
+import type { MarketServer } from '../../app/lib/guidance.ts';
+
+import { goodPrice, guide, judge } from '../../app/lib/guidance.ts';
+import { summarize } from '../../app/lib/statistics.ts';
+import { buildPriceGuide } from '../../workers/queries/price-guide.ts';
+
+const HOUR = 3_600;
+
+const server = (id: number, change: Partial<MarketServer> = {}) => ({
+  configKey: 'a',
+  cpu: 'Intel Core i7-6700',
+  cpuSlug: 'intel-core-i7-6700',
+  drops: 0,
+  firstPrice: 100,
+  firstSeen: 1_000,
+  hddGb: 0,
+  id,
+  leftAt: null,
+  nvmeGb: 1_000,
+  price: 100,
+  ramGb: 64,
+  sataGb: 0,
+  ...change,
+});
+
+const many = (prices: number[], change: Partial<MarketServer> = {}) =>
+  prices.map((price, index) => server(index + 10, { price, ...change }));
+
+describe('judge', () => {
+  it('does not call a saving of a euro good', () => {
+    const summary = summarize([85, 86, 87, 87, 88, 88]);
+
+    expect(judge(85, summary)).toBe('usual');
+    expect(goodPrice(summary)).toBeCloseTo(82.65);
+  });
+
+  it('separates good, usual and high prices', () => {
+    const summary = summarize([80, 90, 100, 110, 120]);
+
+    expect(judge(90, summary)).toBe('good');
+    expect(judge(100, summary)).toBe('usual');
+    expect(judge(106, summary)).toBe('high');
+  });
+});
+
+describe('guide', () => {
+  it('returns nothing without enough similar servers', () => {
+    expect(guide(server(1), many([90, 91, 92]), 0)).toBeNull();
+  });
+
+  it('does not count the server itself', () => {
+    const market = [server(1), ...many([90, 90, 90, 90, 90])];
+
+    expect(guide(server(1), market, 0)).toBeNull();
+  });
+
+  it('never compares with CPUs that have another core count', () => {
+    const market = many([500, 500, 500, 500, 500, 500], {
+      configKey: 'b',
+      cpu: 'AMD EPYC 7502P',
+      cpuSlug: 'amd-epyc-7502p',
+    });
+
+    expect(guide(server(1), market, 0)).toBeNull();
+  });
+
+  it('falls back to CPUs with as many cores and says so', () => {
+    const market = many([90, 90, 90, 90, 90, 90], {
+      configKey: 'b',
+      cpu: 'Intel Core i7-7700',
+      cpuSlug: 'intel-core-i7-7700',
+    });
+    const guidance = guide(server(1), market, 0);
+
+    expect(guidance?.isSameCpu).toBe(false);
+    expect(guidance?.basis).toBe('any 4-core CPU, 64 GB RAM, NVMe');
+    expect(guidance?.difference).toBeCloseTo(11.11);
+  });
+
+  it('prefers the prices at which servers left', () => {
+    const market = [
+      ...many([200, 200, 200, 200, 200, 200]),
+      ...many([90, 90, 90, 90, 90, 90], { leftAt: 1_000 + 48 * HOUR }),
+    ];
+    const guidance = guide(server(1), market, 0);
+
+    expect(guidance?.isFromExits).toBe(true);
+    expect(guidance?.summary.median).toBe(90);
+    expect(guidance?.exits?.medianHours).toBe(48);
+    expect(guidance?.exits?.medianDiscount).toBeCloseTo(0.1);
+  });
+
+  it('ignores the waiting time of servers older than the record', () => {
+    const market = many([90, 90, 90, 90, 90, 90], { leftAt: 5_000 });
+
+    expect(guide(server(1), market, 1_000)?.exits).toBeNull();
+  });
+});
+
+describe('buildPriceGuide', () => {
+  it('groups by CPU and RAM and finds the cheapest on offer', () => {
+    const rows = buildPriceGuide([
+      ...many([80, 100, 100, 100, 100, 120]),
+      ...many([50, 60], { ramGb: 128 }),
+    ]);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      current: { price: 80, verdict: 'good' },
+      onOffer: 6,
+      ramGb: 64,
+    });
+  });
+
+  it('keeps a combination that is no longer on offer', () => {
+    const rows = buildPriceGuide(
+      many([80, 90, 100, 100, 110, 120], { leftAt: 9_000 }),
+    );
+
+    expect(rows[0]?.current).toBeNull();
+  });
+});
