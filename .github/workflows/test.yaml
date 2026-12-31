@@ -11,27 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  unit:
-    name: Unit
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: "lts/*"
-          cache: npm
-
-      - name: Install Dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Run unit tests
-        run: npm test
+  test:
+    uses: Delemangi/.github/.github/workflows/test-build.yaml@main
 
   browser:
     uses: Delemangi/.github/.github/workflows/playwright.yaml@main
