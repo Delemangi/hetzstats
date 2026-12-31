@@ -9,6 +9,7 @@ const PAGES = [
   '/prices',
   '/auction',
   '/auction/market',
+  '/auction/timing',
   '/auction/1000',
   '/cpus/intel-core-i7-8700',
   '/cloud',
@@ -181,4 +182,25 @@ test('price changes appear in the log, the API and the feed', async ({
 
   expect(feed.headers()['content-type']).toContain('application/atom+xml');
   expect(await feed.text()).toContain('CX23: Monthly price €5.00 to €6.00');
+});
+
+test('new bargains can be announced without an account', async ({
+  context,
+  page,
+}) => {
+  await context.grantPermissions(['notifications']);
+  await open(page, '/auction/timing');
+  await page
+    .getByRole('button', { name: 'Tell me about new bargains' })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Stop telling me' }),
+  ).toBeVisible();
+});
+
+test('the bargain feed is valid', async ({ request }) => {
+  const response = await request.get('/feed.xml?type=auction&bargain=1');
+
+  expect(response.status()).toBe(200);
+  expect(await response.text()).toContain('<feed');
 });

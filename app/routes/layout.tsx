@@ -20,6 +20,7 @@ export const shouldRevalidate = () => false;
 
 const LINKS = [
   ['/auction', 'Auction'],
+  ['/auction/timing', 'When to buy'],
   ['/cloud', 'Cloud'],
   ['/dedicated', 'Dedicated'],
   ['/compare', 'Compare'],
@@ -185,11 +186,11 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
             ref={navigationRef}
           >
             {LINKS.map(([href, label]) => {
-              // Statistics live below the auction but have their own link.
+              // Some pages below the auction have their own link.
               const isActive =
                 pathname === href ||
                 (pathname.startsWith(`${href}/`) &&
-                  pathname !== '/auction/market');
+                  LINKS.every(([other]) => other !== pathname));
 
               return (
                 <NavLink

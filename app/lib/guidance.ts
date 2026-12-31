@@ -18,10 +18,12 @@ export type Guidance = {
 export type MarketServer = {
   configKey: string;
   cpu: string;
+  cpuCount: number;
   cpuSlug: string;
   drops: number;
   firstPrice: number;
   firstSeen: number;
+  gpu: null | string;
   hddGb: number;
   id: number;
   leftAt: null | number;

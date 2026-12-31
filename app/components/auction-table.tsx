@@ -8,12 +8,13 @@ import { totalStorage } from '@/lib/auction-filter.ts';
 import { drivesOf } from '@/lib/drives.ts';
 import { useStars } from '@/lib/stars.ts';
 
-import { Countdown } from './countdown.tsx';
+import { Age } from './age.tsx';
 import { Price, VerdictLabel } from './price.tsx';
 import { RangeBar } from './range-bar.tsx';
 
 const GB_PER_TB = 1_000;
 const AT_MEDIAN = 0.5;
+const PERCENT = 100;
 
 const StarButton = ({
   isStarred,
@@ -52,6 +53,41 @@ const differenceText = (difference: number) => {
   }
 
   return `${Math.abs(difference).toFixed(0)}% ${difference < 0 ? 'below' : 'above'}`;
+};
+
+const Judgement = ({ server }: { server: JudgedServer }) => {
+  const { guidance, isBargain, nextPrice } = server;
+
+  if (isBargain && nextPrice !== null) {
+    return (
+      <>
+        <span className="best font-medium">
+          {`Bargain, ${((1 - server.price / nextPrice) * PERCENT).toFixed(0)}% less`}
+        </span>
+        <span className="mt-1.5 block text-sm text-muted">
+          Next as large: <Price net={nextPrice} />
+        </span>
+      </>
+    );
+  }
+
+  return guidance === null ? (
+    <span className="text-sm text-muted">Too few to compare</span>
+  ) : (
+    <>
+      <RangeBar
+        price={server.price}
+        summary={guidance.summary}
+        verdict={guidance.verdict}
+      />
+      <span className="block whitespace-nowrap text-sm">
+        <VerdictLabel verdict={guidance.verdict} />
+        <span className="text-muted">
+          , {differenceText(guidance.difference)}
+        </span>
+      </span>
+    </>
+  );
 };
 
 const ServerRow = ({
@@ -97,14 +133,19 @@ const ServerRow = ({
           {server.ramGb} GB{server.ecc === 1 && ' ECC'}, {drivesOf(server)}
         </span>
         <span className="narrow block text-sm md:hidden">
-          {guidance !== null && <VerdictLabel verdict={guidance.verdict} />}
-          {server.nextDropAt !== null && (
+          {server.isBargain ? (
+            <span className="font-medium text-cheaper">Bargain</span>
+          ) : (
+            guidance !== null && <VerdictLabel verdict={guidance.verdict} />
+          )}
+          {server.isAgeKnown && (
             <span className="text-muted">
-              {guidance === null ? 'Drops: ' : ', drops: '}
-              <Countdown
-                at={server.nextDropAt}
+              {guidance === null && !server.isBargain ? 'Listed ' : ', listed '}
+              <Age
+                at={server.firstSeen}
                 now={now}
-              />
+              />{' '}
+              ago
             </span>
           )}
         </span>
@@ -128,33 +169,17 @@ const ServerRow = ({
         )}
       </td>
       <td className="whitespace-nowrap max-md:hidden">
-        {server.nextDropAt === null ? (
-          <span className="text-muted">Fixed</span>
-        ) : (
-          <Countdown
-            at={server.nextDropAt}
+        {server.isAgeKnown ? (
+          <Age
+            at={server.firstSeen}
             now={now}
           />
+        ) : (
+          <span className="text-muted">Before recording</span>
         )}
       </td>
       <td className="min-w-44 max-md:hidden">
-        {guidance === null ? (
-          <span className="text-sm text-muted">Too few to compare</span>
-        ) : (
-          <>
-            <RangeBar
-              price={server.price}
-              summary={guidance.summary}
-              verdict={guidance.verdict}
-            />
-            <span className="block whitespace-nowrap text-sm">
-              <VerdictLabel verdict={guidance.verdict} />
-              <span className="text-muted">
-                , {differenceText(guidance.difference)}
-              </span>
-            </span>
-          </>
-        )}
+        <Judgement server={server} />
       </td>
       <td className="number whitespace-nowrap">
         <span className="text-lg font-medium">
@@ -209,13 +234,13 @@ export const AuctionTable = ({
               className="max-md:hidden"
               scope="col"
             >
-              Next drop
+              Listed for
             </th>
             <th
               className="max-md:hidden"
               scope="col"
             >
-              Against similar servers
+              Is it cheap?
             </th>
             <th
               className="number"

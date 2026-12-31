@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
 
+import type { JudgedServer } from '~/queries/auction.ts';
+
 import { AuctionTable } from '@/components/auction-table.tsx';
 import { Facts, PageHeader, Section } from '@/components/page.tsx';
 import { PriceRange } from '@/components/price-range.tsx';
@@ -47,6 +49,28 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
 };
 
 const PERCENT = 100;
+
+const BargainNote = ({ server }: { server: JudgedServer }) =>
+  !server.isBargain || server.nextPrice === null ? null : (
+    <p className="mb-5 max-w-prose border-b border-line pb-5">
+      <span className="font-semibold text-cheaper">
+        {server.leftAt === null ? 'This is a bargain.' : 'This was a bargain.'}
+      </span>{' '}
+      The cheapest other auction server as large{' '}
+      {server.leftAt === null ? 'costs' : 'cost'}{' '}
+      <Price
+        ipv4={server.ipv4Price}
+        net={server.nextPrice}
+      />
+      .{' '}
+      <Link
+        className="text-link"
+        to="/auction/timing"
+      >
+        How long bargains last
+      </Link>
+    </p>
+  );
 
 const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
   const { now, prices, server, similar } = loaderData;
@@ -105,6 +129,7 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
         </div>
 
         <div className="panel">
+          <BargainNote server={server} />
           {guidance === null ? (
             <>
               <h2 className="text-xl">Too few similar servers to compare</h2>

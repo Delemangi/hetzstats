@@ -46,11 +46,10 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
 const SORTS: Record<string, [string, (server: JudgedServer) => number]> = {
   deal: [
     'Best deal first',
-    (server) => server.guidance?.difference ?? Number.MAX_SAFE_INTEGER,
-  ],
-  drop: [
-    'Next price drop first',
-    (server) => server.nextDropAt ?? Number.MAX_SAFE_INTEGER,
+    (server) =>
+      server.nextPrice === null
+        ? Number.MAX_SAFE_INTEGER
+        : server.price / server.nextPrice,
   ],
   newest: ['Newest first', (server) => -server.firstSeen],
   price: ['Lowest price first', (server) => server.price],
@@ -132,13 +131,13 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
   return (
     <>
       <PageHeader title="Server auction">
-        Used servers with no setup fee. Each price drops about once a day until
-        someone takes the server, so waiting saves money but risks losing it.{' '}
+        Used servers with no setup fee. Prices only fall by a euro or two a day,
+        but the real bargains are new listings that go within minutes.{' '}
         <Link
           className="text-link"
-          to="/prices"
+          to="/auction/timing"
         >
-          See what to pay
+          See when to buy
         </Link>
         .
       </PageHeader>

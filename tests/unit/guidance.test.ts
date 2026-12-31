@@ -11,10 +11,12 @@ const HOUR = 3_600;
 const server = (id: number, change: Partial<MarketServer> = {}) => ({
   configKey: 'a',
   cpu: 'Intel Core i7-6700',
+  cpuCount: 1,
   cpuSlug: 'intel-core-i7-6700',
   drops: 0,
   firstPrice: 100,
   firstSeen: 1_000,
+  gpu: null,
   hddGb: 0,
   id,
   leftAt: null,

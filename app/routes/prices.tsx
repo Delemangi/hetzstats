@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 
 import { PageHeader, Section } from '@/components/page.tsx';
 import { PriceGuideTable } from '@/components/price-guide-table.tsx';
@@ -74,10 +75,16 @@ const Prices = ({ loaderData }: Route.ComponentProps) => {
       <Section title="How to use these numbers">
         <div className="max-w-prose space-y-3">
           <p>
-            Every auction server starts high and gets cheaper about once a day.
-            If yours is above the usual price and you can wait, wait. Once it
-            falls below the good price, another buyer is likely to take it
-            first.
+            Prices of auction servers only fall by a euro or two a day, so
+            waiting for a drop saves little. The large savings are new listings
+            far below the rest, and those are gone within minutes.{' '}
+            <Link
+              className="text-link"
+              to="/auction/timing"
+            >
+              See when to buy
+            </Link>
+            .
           </p>
           <p>
             Drives, ECC memory and GPUs change what a server is worth. The page

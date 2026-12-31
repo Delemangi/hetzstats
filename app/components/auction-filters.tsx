@@ -21,7 +21,7 @@ const VENDORS: Choice[] = [
   ['intel', 'Intel'],
 ];
 const CHECKS: Array<[name: 'deal' | 'ecc' | 'gpu', label: string]> = [
-  ['deal', 'Good prices only'],
+  ['deal', 'Bargains and good prices'],
   ['ecc', 'ECC memory'],
   ['gpu', 'With GPU'],
 ];

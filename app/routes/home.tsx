@@ -5,8 +5,8 @@ import { Link } from 'react-router';
 import type { RentalOption } from '@/lib/cost.ts';
 import type { JudgedServer } from '~/queries/auction.ts';
 
+import { BargainList } from '@/components/bargain-list.tsx';
 import { ChangeList } from '@/components/change-list.tsx';
-import { Countdown } from '@/components/countdown.tsx';
 import { MemoryTiers } from '@/components/memory-tiers.tsx';
 import { NeedControls } from '@/components/need-controls.tsx';
 import { Figures, Section } from '@/components/page.tsx';
@@ -24,6 +24,7 @@ import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
 import { toRackUnit } from '@/lib/rack.ts';
 import { useSettings } from '@/lib/settings.ts';
 import { summarize } from '@/lib/statistics.ts';
+import { newestBargains } from '@/lib/timing.ts';
 import { useAutoRefresh } from '@/lib/use-auto-refresh.ts';
 import { useNeed } from '@/lib/use-need.ts';
 import { loadAuction } from '~/queries/auction.ts';
@@ -37,7 +38,7 @@ import type { Route } from './+types/home';
 const TIERS = [4, 8, 16, 32, 64, 128, 256];
 const TIER_MONTHS = 12;
 const SHOWN_DEALS = 5;
-const SHOWN_DROPS = 6;
+const SHOWN_BARGAINS = 5;
 const SHOWN_CHANGES = 6;
 const GB_PER_TB = 1_000;
 
@@ -69,6 +70,7 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
 
   return {
     auctionSummary: summarize(auction.map(({ price }) => price)),
+    bargains: newestBargains(auction).slice(0, SHOWN_BARGAINS),
     changes,
     cloud: cloud.toSorted(
       (a, b) =>
@@ -84,10 +86,6 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
         (a, b) => (a.guidance?.difference ?? 0) - (b.guidance?.difference ?? 0),
       )
       .slice(0, SHOWN_DEALS),
-    drops: auction
-      .filter(({ nextDropAt }) => nextDropAt !== null && nextDropAt > now)
-      .toSorted((a, b) => (a.nextDropAt ?? 0) - (b.nextDropAt ?? 0))
-      .slice(0, SHOWN_DROPS),
     now,
     options,
     rack: auction.map(toRackUnit),
@@ -165,40 +163,6 @@ const Answer = ({
   </div>
 );
 
-const DropList = ({ drops, now }: { drops: JudgedServer[]; now: number }) => (
-  <ol className="divide-y divide-line">
-    {drops.map((server) => (
-      <li key={server.id}>
-        <Link
-          className="group grid grid-cols-[4.75rem_1fr_auto] items-center gap-4 py-3"
-          to={`/auction/${server.id}`}
-        >
-          <span className="num text-xl text-soon">
-            <Countdown
-              at={server.nextDropAt ?? now}
-              now={now}
-            />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate font-semibold group-hover:underline">
-              {server.cpu}
-            </span>
-            <span className="narrow block truncate text-sm text-muted">
-              {server.ramGb} GB, {drivesOf(server)}
-            </span>
-          </span>
-          <span className="font-semibold">
-            <Price
-              ipv4={server.ipv4Price}
-              net={server.price}
-            />
-          </span>
-        </Link>
-      </li>
-    ))}
-  </ol>
-);
-
 const DealList = ({ deals }: { deals: JudgedServer[] }) => (
   <ol className="divide-y divide-line">
     {deals.map((server) =>
@@ -244,8 +208,16 @@ const DealList = ({ deals }: { deals: JudgedServer[] }) => (
 );
 
 const Home = ({ loaderData }: Route.ComponentProps) => {
-  const { auctionSummary, changes, cloud, deals, drops, now, options, rack } =
-    loaderData;
+  const {
+    auctionSummary,
+    bargains,
+    changes,
+    cloud,
+    deals,
+    now,
+    options,
+    rack,
+  } = loaderData;
   const { need, params, set } = useNeed();
   const { settings } = useSettings();
 
@@ -388,17 +360,17 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
           aside={
             <Link
               className="text-link"
-              to="/auction?sort=drop"
+              to="/auction/timing"
             >
-              All by next drop
+              When to buy
             </Link>
           }
-          intro="Auction prices fall about once a day until someone takes the server."
-          title="Next price drops"
+          intro="At least 15% cheaper than every server as large that has been on offer for over an hour."
+          title="Bargains right now"
         >
-          <DropList
-            drops={drops}
+          <BargainList
             now={now}
+            servers={bargains}
           />
         </Section>
         <Section

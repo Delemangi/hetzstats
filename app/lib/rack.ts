@@ -15,8 +15,11 @@ export type RackUnit = {
   hdd: number;
   id: number;
   ipv4: number;
+  isBargain: boolean;
+  // Null when it was on offer before recording began.
+  listedAt: null | number;
   location: string;
-  nextDropAt: null | number;
+  nextPrice: null | number;
   price: number;
   ramGb: number;
   ssd: number;
@@ -33,8 +36,10 @@ export const toRackUnit = (server: JudgedServer): RackUnit => ({
   hdd: server.hdd.length,
   id: server.id,
   ipv4: server.ipv4Price,
+  isBargain: server.isBargain,
+  listedAt: server.isAgeKnown ? server.firstSeen : null,
   location: server.location,
-  nextDropAt: server.nextDropAt,
+  nextPrice: server.nextPrice,
   price: server.price,
   ramGb: server.ramGb,
   ssd: server.nvme.length + server.sata.length,

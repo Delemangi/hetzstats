@@ -12,7 +12,7 @@ import { meetsNeed } from '@/lib/market.ts';
 import { toRacks } from '@/lib/rack.ts';
 import { usePrice } from '@/lib/settings.ts';
 
-import { Countdown } from './countdown.tsx';
+import { Age } from './age.tsx';
 import { Price } from './price.tsx';
 
 const MOST_RACKS = 12;
@@ -20,10 +20,10 @@ const HOUR = 3_600;
 const MOST_BAYS = 5;
 
 const LEGEND: Array<[className: string, text: string]> = [
-  ['led led-good', 'Good price'],
+  ['led led-good', 'Bargain or good price'],
   ['led bg-muted', 'Usual, or too rare to judge'],
   ['led bg-dearer', 'Above usual'],
-  ['led led-soon', 'Drops within the hour'],
+  ['led led-soon', 'Listed in the last hour'],
 ];
 
 const Bays = ({ hdd, ssd }: Pick<RackUnit, 'hdd' | 'ssd'>) => (
@@ -58,20 +58,26 @@ const Readout = ({ now, unit }: { now: number; unit: RackUnit }) => (
         net={unit.price}
       />
     </strong>
-    {unit.difference !== null && Math.abs(unit.difference) >= 1 && (
-      <span className={unit.difference < 0 ? 'text-cheaper' : 'text-muted'}>
-        {`${Math.abs(unit.difference).toFixed(0)}% ${unit.difference < 0 ? 'below' : 'above'} usual`}
+    {unit.isBargain && unit.nextPrice !== null && (
+      <span className="text-cheaper">
+        Next as large: <Price net={unit.nextPrice} />
       </span>
     )}
-    {unit.nextDropAt !== null && (
-      <span className="text-muted">
-        Next drop:{' '}
-        <span className="num text-soon">
-          <Countdown
-            at={unit.nextDropAt}
-            now={now}
-          />
+    {!unit.isBargain &&
+      unit.difference !== null &&
+      Math.abs(unit.difference) >= 1 && (
+        <span className={unit.difference < 0 ? 'text-cheaper' : 'text-muted'}>
+          {`${Math.abs(unit.difference).toFixed(0)}% ${unit.difference < 0 ? 'below' : 'above'} usual`}
         </span>
+      )}
+    {unit.listedAt !== null && (
+      <span className="text-soon">
+        Listed{' '}
+        <Age
+          at={unit.listedAt}
+          now={now}
+        />{' '}
+        ago
       </span>
     )}
   </p>
@@ -154,11 +160,11 @@ export const RackWall = ({
                   data-best={bestHref === `/auction/${unit.id}`}
                   data-fits={meetsNeed(unit, need)}
                   data-soon={
-                    unit.nextDropAt !== null &&
-                    unit.nextDropAt > now &&
-                    unit.nextDropAt - now < HOUR
+                    unit.listedAt !== null && now - unit.listedAt < HOUR
                   }
-                  data-state={unit.verdict ?? 'usual'}
+                  data-state={
+                    unit.isBargain ? 'good' : (unit.verdict ?? 'usual')
+                  }
                   key={unit.id}
                   onClick={(event) => {
                     onTap(event, unit);

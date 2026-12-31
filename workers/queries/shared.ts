@@ -1,6 +1,6 @@
 import type { RouterContextProvider } from 'react-router';
 
-import { and, asc, gt, isNull, or } from 'drizzle-orm';
+import { and, asc, gt, isNull, or, sql } from 'drizzle-orm';
 
 import type { MarketServer } from '../../app/lib/guidance.ts';
 import type { Database } from '../db/client.ts';
@@ -33,13 +33,18 @@ export const loadMarket = async (
     .select({
       configKey: auctionServers.configKey,
       cpu: auctionServers.cpu,
+      cpuCount: auctionServers.cpuCount,
       cpuSlug: auctionServers.cpuSlug,
       drops: auctionServers.drops,
       firstPrice: auctionServers.firstPrice,
       firstSeen: auctionServers.firstSeen,
+      gpu: auctionServers.gpu,
       hddGb: auctionServers.hddGb,
       id: auctionServers.id,
-      leftAt: auctionServers.leftAt,
+      // One that just disappeared counts as gone before that is confirmed.
+      leftAt: sql<
+        null | number
+      >`coalesce(${auctionServers.leftAt}, ${auctionServers.missingSince})`,
       nvmeGb: auctionServers.nvmeGb,
       price: auctionServers.price,
       ramGb: auctionServers.ramGb,

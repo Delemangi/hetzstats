@@ -4,11 +4,39 @@ import type { Guidance } from '../../app/lib/guidance.ts';
 import type { Database } from '../db/client.ts';
 
 import { guide } from '../../app/lib/guidance.ts';
+import { alternativeFinder, isBargain } from '../../app/lib/timing.ts';
 import { auctionPrices, auctionServers, auctionStats } from '../db/schema.ts';
 import { DAY, loadMarket, loadTrackingStart, onOffer } from './shared.ts';
 
 export type AuctionServer = typeof auctionServers.$inferSelect;
-export type JudgedServer = AuctionServer & { guidance: Guidance | null };
+export type JudgedServer = AuctionServer & {
+  guidance: Guidance | null;
+  // False when it was already on offer when recording began.
+  isAgeKnown: boolean;
+  isBargain: boolean;
+  // Price of the cheapest other server at least as large.
+  nextPrice: null | number;
+};
+
+const judgeWith = (
+  market: Parameters<typeof guide>[1],
+  trackingSince: number,
+  now: number,
+) => {
+  const alternativeTo = alternativeFinder(market);
+
+  return (server: AuctionServer): JudgedServer => {
+    const nextPrice = alternativeTo(server, now);
+
+    return {
+      ...server,
+      guidance: guide(server, market, trackingSince),
+      isAgeKnown: server.firstSeen > trackingSince,
+      isBargain: isBargain(server.price, nextPrice),
+      nextPrice,
+    };
+  };
+};
 
 export const loadAuction = async (
   database: Database,
@@ -24,10 +52,7 @@ export const loadAuction = async (
     loadTrackingStart(database, now),
   ]);
 
-  return servers.map((server) => ({
-    ...server,
-    guidance: guide(server, market, trackingSince),
-  }));
+  return servers.map(judgeWith(market, trackingSince, now));
 };
 
 export const loadAuctionServer = async (
@@ -60,7 +85,7 @@ export const loadAuctionServer = async (
 
   return {
     prices,
-    server: { ...server, guidance: guide(server, market, trackingSince) },
+    server: judgeWith(market, trackingSince, server.leftAt ?? now)(server),
     similar: all
       .filter(
         (other) =>

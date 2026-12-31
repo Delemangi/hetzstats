@@ -5,6 +5,7 @@ import type { Guidance } from './guidance.ts';
 import { cpuSpec } from '../data/cpus.ts';
 
 export type AuctionFilter = {
+  bargain: boolean;
   cores: number;
   cpu: string;
   deal: boolean;
@@ -31,7 +32,7 @@ type Filterable = Pick<
   | 'price'
   | 'ramGb'
   | 'sataGb'
-> & { guidance?: Guidance | null };
+> & { guidance?: Guidance | null; isBargain?: boolean };
 
 const positive = (value: null | string) => {
   const parsed = Number(value);
@@ -41,6 +42,7 @@ const positive = (value: null | string) => {
 
 // Reads a filter from a query string. Unknown or broken values are ignored.
 export const readFilter = (params: URLSearchParams): AuctionFilter => ({
+  bargain: params.get('bargain') === '1',
   cores: positive(params.get('cores')),
   cpu: (params.get('cpu') ?? '').trim().toLowerCase(),
   deal: params.get('deal') === '1',
@@ -74,13 +76,17 @@ export const totalStorage = (
   server: Pick<Filterable, 'hddGb' | 'nvmeGb' | 'sataGb'>,
 ) => server.nvmeGb + server.sataGb + server.hddGb;
 
+const isCheapEnough = (server: Filterable, filter: AuctionFilter) =>
+  server.isBargain === true ||
+  (!filter.bargain && (!filter.deal || server.guidance?.verdict === 'good'));
+
 export const matchesFilter = (server: Filterable, filter: AuctionFilter) =>
   server.cpu.toLowerCase().includes(filter.cpu) &&
   server.cpu.toLowerCase().startsWith(filter.vendor) &&
   // Without a filter, unknown CPUs stay; with one, they cannot be judged.
   (filter.cores === 0 ||
     (cpuSpec(server.cpuSlug, server.cpuCount)?.cores ?? 0) >= filter.cores) &&
-  (!filter.deal || server.guidance?.verdict === 'good') &&
+  isCheapEnough(server, filter) &&
   totalStorage(server) >= filter.disk &&
   (!filter.ecc || server.ecc === 1) &&
   (!filter.gpu || server.gpu !== null) &&

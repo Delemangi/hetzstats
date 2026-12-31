@@ -10,6 +10,7 @@ const PAGES = [
   '/prices',
   '/auction',
   '/auction/market',
+  '/auction/timing',
   '/cloud',
   '/dedicated',
   '/compare',

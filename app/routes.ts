@@ -12,6 +12,7 @@ export default [
     route('extras', 'routes/extras.tsx'),
     route('auction', 'routes/auction.tsx'),
     route('auction/market', 'routes/auction-market.tsx'),
+    route('auction/timing', 'routes/auction-timing.tsx'),
     route('auction/:id', 'routes/auction-server.tsx'),
     route('prices', 'routes/prices.tsx'),
     route('cpus/:slug', 'routes/cpu.tsx'),

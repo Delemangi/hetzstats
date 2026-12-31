@@ -1,0 +1,441 @@
+import type { ShouldRevalidateFunctionArgs } from 'react-router';
+
+import { Link } from 'react-router';
+
+import type { Bargain, Level, LevelSpeed, Slot, Timing } from '@/lib/timing.ts';
+
+import { BargainAlert } from '@/components/bargain-alert.tsx';
+import { BargainList } from '@/components/bargain-list.tsx';
+import { Columns } from '@/components/bars.tsx';
+import { PageHeader, Section } from '@/components/page.tsx';
+import { Price } from '@/components/price.tsx';
+import {
+  formatDateTime,
+  formatDuration,
+  formatPercent,
+  formatPrice,
+} from '@/lib/format.ts';
+import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
+import { pageMeta } from '@/lib/page-meta.ts';
+import { usePrice } from '@/lib/settings.ts';
+import {
+  analyzeTiming,
+  bestHours,
+  DAYS_FOR_HOURS,
+  HORIZONS,
+  newestBargains,
+  WEEKDAYS,
+} from '@/lib/timing.ts';
+import { useAutoRefresh } from '@/lib/use-auto-refresh.ts';
+import { loadAuction } from '~/queries/auction.ts';
+import {
+  currentTime,
+  databaseOf,
+  DAY,
+  loadMarket,
+  loadTrackingStart,
+  MARKET_DAYS,
+} from '~/queries/shared.ts';
+
+import type { Route } from './+types/auction-timing';
+
+const PERCENT = 100;
+const SHOWN = 20;
+const LABEL_EVERY = 6;
+
+export const meta: Route.MetaFunction = () =>
+  pageMeta(
+    'When to buy a Hetzner auction server',
+    'When bargains appear in the Hetzner server auction, how quickly they are gone, and whether waiting for a price drop pays off.',
+  );
+
+export const shouldRevalidate = (change: ShouldRevalidateFunctionArgs) =>
+  onlyOnRefresh(change);
+
+export const loader = async ({ context }: Route.LoaderArgs) => {
+  const database = databaseOf(context);
+  const now = currentTime();
+  const [auction, market, start] = await Promise.all([
+    loadAuction(database, now),
+    loadMarket(database, now),
+    loadTrackingStart(database, now),
+  ]);
+  const since = Math.max(start, now - MARKET_DAYS * DAY);
+  const { bargains, ...timing } = analyzeTiming(market, since, now);
+
+  return {
+    count: bargains.length,
+    latest: bargains.slice(0, SHOWN),
+    now,
+    onOffer: newestBargains(auction),
+    since,
+    timing,
+  };
+};
+
+const hourText = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+
+const LEVELS: Record<Level, [name: string, meaning: string]> = {
+  above: ['Expensive', 'over 15% more than the next as large'],
+  bargain: ['Bargain', 'at least 15% less than the next as large'],
+  usual: ['Usual price', 'anything between'],
+};
+
+const SpeedTable = ({ speeds }: { speeds: LevelSpeed[] }) => (
+  <div className="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">First price</th>
+          <th
+            className="number"
+            scope="col"
+          >
+            Seen
+          </th>
+          {HORIZONS.map(([label]) => (
+            <th
+              className="number"
+              key={label}
+              scope="col"
+            >
+              Gone in {label}
+            </th>
+          ))}
+          <th
+            className="number"
+            scope="col"
+          >
+            Half gone after
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {speeds.map(({ count, gone, halfLife, level }) => (
+          <tr key={level}>
+            <th scope="row">
+              <span className={level === 'bargain' ? 'text-cheaper' : ''}>
+                {LEVELS[level][0]}
+              </span>
+              <span className="block min-w-40 text-sm font-normal text-muted">
+                {LEVELS[level][1]}
+              </span>
+            </th>
+            <td className="number">{count}</td>
+            {gone.map((share, index) => (
+              <td
+                className="number"
+                key={HORIZONS[index]?.[0]}
+              >
+                {share === null ? (
+                  <span className="text-muted">Not yet known</span>
+                ) : (
+                  formatPercent(share * PERCENT)
+                )}
+              </td>
+            ))}
+            <td className="number">
+              {halfLife === null ? (
+                <span className="text-muted">Not yet known</span>
+              ) : (
+                formatDuration(halfLife)
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+const perHour = ({ bargains, hours }: Slot) =>
+  hours === 0 ? 0 : bargains / hours;
+
+const slotText = (name: string, slot: Slot) =>
+  slot.hours === 0
+    ? `${name}: not recorded yet`
+    : `${name}: ${slot.bargains} in ${slot.hours.toFixed(1)} h recorded`;
+
+const WeekGrid = ({ week }: { week: Slot[][] }) => {
+  const highest = Math.max(...week.flat().map(perHour), Number.MIN_VALUE);
+
+  return (
+    <div className="table-scroll mt-8">
+      <table className="text-sm">
+        <caption className="mb-3 text-start text-muted">
+          Bargains by weekday and hour. The greener, the more per hour.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            {week[0]?.map((_, hour) => (
+              <th
+                className="number"
+                key={hourText(hour)}
+                scope="col"
+              >
+                {hour}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {week.map((day, index) => (
+            <tr key={WEEKDAYS[index]}>
+              <th scope="row">{WEEKDAYS[index]}</th>
+              {day.map((slot, hour) => (
+                <td
+                  className="number"
+                  key={hourText(hour)}
+                  style={{
+                    background: `color-mix(in srgb, var(--cheaper) ${((perHour(slot) / highest) * 60).toFixed(0)}%, transparent)`,
+                  }}
+                  title={slotText(`${WEEKDAYS[index]} ${hourText(hour)}`, slot)}
+                >
+                  {slot.hours === 0 ? '' : slot.bargains}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+const LatestTable = ({ latest, now }: { latest: Bargain[]; now: number }) => (
+  <div className="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Server</th>
+          <th scope="col">Listed</th>
+          <th
+            className="number"
+            scope="col"
+          >
+            Price
+          </th>
+          <th
+            className="number"
+            scope="col"
+          >
+            Next as large
+          </th>
+          <th
+            className="number"
+            scope="col"
+          >
+            On offer for
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {latest.map((server) => (
+          <tr key={server.id}>
+            <th scope="row">
+              <Link
+                className="whitespace-nowrap hover:underline"
+                to={`/auction/${server.id}`}
+              >
+                {server.cpu}
+              </Link>
+              <span className="block text-sm font-normal text-muted">
+                {server.ramGb} GB, {server.storage}
+              </span>
+            </th>
+            <td className="whitespace-nowrap">
+              {formatDateTime(server.firstSeen)}
+            </td>
+            <td className="number text-cheaper">
+              <Price net={server.price} />
+            </td>
+            <td className="number">
+              <Price net={server.next} />
+            </td>
+            <td className="number whitespace-nowrap">
+              {server.leftAt === null ? (
+                <span className="text-cheaper">
+                  {formatDuration(now - server.firstSeen)}, still there
+                </span>
+              ) : (
+                formatDuration(server.leftAt - server.firstSeen)
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+const waitingText = (
+  { drop, saving }: Omit<Timing, 'bargains'>,
+  format: (net: number) => string,
+) => {
+  if (drop === null) {
+    return 'Too few drops have been seen to say what waiting saves.';
+  }
+
+  const text = `A server gets about ${format(drop.perDay)} cheaper per day.`;
+
+  return saving === null
+    ? text
+    : `${text} A bargain is typically ${formatPercent(saving * PERCENT)} cheaper than the next server as large.`;
+};
+
+const Advice = ({ timing }: { timing: Omit<Timing, 'bargains'> }) => {
+  const toShown = usePrice();
+  const halfLife = timing.speeds.find(
+    ({ level }) => level === 'bargain',
+  )?.halfLife;
+  const best = bestHours(timing.hours);
+
+  return (
+    <dl className="grid gap-x-12 gap-y-6 lg:grid-cols-3">
+      <div>
+        <dt className="text-lg font-semibold">If you see a bargain, take it</dt>
+        <dd className="mt-1 text-muted">
+          {typeof halfLife === 'number'
+            ? `Half of them are gone within ${formatDuration(halfLife)}. Waiting for a lower price means losing it.`
+            : 'Too few have been seen to say how long they last.'}
+        </dd>
+      </div>
+      <div>
+        <dt className="text-lg font-semibold">
+          Do not wait for a price to drop
+        </dt>
+        <dd className="mt-1 text-muted">
+          {waitingText(timing, (net) => formatPrice(toShown(net)))}
+        </dd>
+      </div>
+      <div>
+        <dt className="text-lg font-semibold">
+          {best === null
+            ? 'The best hour is not known yet'
+            : `Look between ${hourText(best.from)} and ${hourText(best.to)}`}
+        </dt>
+        <dd className="mt-1 text-muted">
+          {best === null
+            ? `Comparing hours fairly takes ${DAYS_FOR_HOURS} days of records. There are ${formatDuration(timing.recorded)} so far.`
+            : `${formatPercent(best.share * PERCENT)} of bargains appear in these three hours, German time.`}
+        </dd>
+      </div>
+    </dl>
+  );
+};
+
+const AuctionTiming = ({ loaderData }: Route.ComponentProps) => {
+  const { count, latest, now, onOffer, since, timing } = loaderData;
+  const best = bestHours(timing.hours);
+  const isBest = (hour: number) =>
+    best !== null && (hour - best.from + 24) % 24 < 3;
+
+  useAutoRefresh();
+
+  return (
+    <>
+      <PageHeader title="When to buy from the auction">
+        Most auction servers barely change in price. What pays off is catching a
+        new listing that is far cheaper than anything else as large.
+      </PageHeader>
+
+      <Advice timing={timing} />
+
+      <div className="grid gap-x-14 lg:grid-cols-[1fr_20rem]">
+        <Section
+          intro="At least 15% cheaper than every server as large that has been on offer for over an hour."
+          title="Bargains right now"
+        >
+          <BargainList
+            now={now}
+            servers={onOffer}
+          />
+        </Section>
+        <Section title="Be told in time">
+          <BargainAlert servers={onOffer} />
+          <p className="mt-6 text-sm text-muted">
+            Or follow the{' '}
+            <a
+              className="text-link"
+              href="/feed.xml?type=auction&bargain=1"
+            >
+              feed of bargains
+            </a>{' '}
+            in a reader that checks every few minutes.
+          </p>
+        </Section>
+      </div>
+
+      <Section
+        intro="Share of new servers that had left the auction, by how their first price compared."
+        title="How quickly servers go"
+      >
+        <SpeedTable speeds={timing.speeds} />
+      </Section>
+
+      <Section
+        intro="New bargains per hour recorded, by hour of the day in German time."
+        title="When bargains appear"
+      >
+        <Columns
+          columns={timing.hours.map((slot, hour) => ({
+            isMuted: slot.hours < 1,
+            label: hour % LABEL_EVERY === 0 ? hourText(hour) : undefined,
+            title: slotText(hourText(hour), slot),
+            tone: isBest(hour) ? 'good' : undefined,
+            value: perHour(slot),
+          }))}
+          title="New bargains per hour of the day"
+        />
+        {timing.recorded >= DAYS_FOR_HOURS * DAY ? (
+          <WeekGrid week={timing.week} />
+        ) : (
+          <p className="mt-4 text-sm text-muted">
+            {`Only ${formatDuration(timing.recorded)} are recorded so far, so this says little yet. Weekdays are added after ${DAYS_FOR_HOURS} days.`}
+          </p>
+        )}
+      </Section>
+
+      <Section
+        intro={
+          count > latest.length
+            ? `The latest ${latest.length} of ${count}.`
+            : undefined
+        }
+        title="Latest bargains"
+      >
+        {latest.length === 0 ? (
+          <p>None seen yet.</p>
+        ) : (
+          <LatestTable
+            latest={latest}
+            now={now}
+          />
+        )}
+      </Section>
+
+      <Section title="How this is worked out">
+        <div className="max-w-prose space-y-3">
+          <p>
+            {`The auction is read every minute. Since ${formatDateTime(since)}, ${timing.judged} new servers could be compared. Servers already on offer then are left out, because nobody knows how long they had been there.`}
+          </p>
+          <p>
+            Each new server is compared with the cheapest other one on offer at
+            that moment with at least as many cores, as much memory and as much
+            storage, on drives at least as fast. That one must stay on offer for
+            at least an hour, or nobody would have time to choose it. Newer
+            cores can still be worth more than older ones. Servers with a GPU
+            are not compared.
+          </p>
+          <p>
+            A server that is gone was most likely rented, but Hetzner can also
+            withdraw one.
+          </p>
+        </div>
+      </Section>
+    </>
+  );
+};
+
+export default AuctionTiming;
