@@ -70,7 +70,7 @@ export const NeedControls = ({
       >
         <span className="flex items-baseline justify-between gap-3">
           <span className="text-muted">{label}</span>
-          <strong className="narrow text-lg">
+          <strong className="font-medium">
             {format(need[name])}
             {name !== 'months' && (
               <span className="font-normal text-muted"> or more</span>

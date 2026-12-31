@@ -7,26 +7,21 @@ import type { JudgedServer } from '~/queries/auction.ts';
 
 import { ChangeList } from '@/components/change-list.tsx';
 import { Countdown } from '@/components/countdown.tsx';
-import { MarketMap } from '@/components/market-map.tsx';
 import { MemoryTiers } from '@/components/memory-tiers.tsx';
 import { NeedControls } from '@/components/need-controls.tsx';
 import { Figures, Section } from '@/components/page.tsx';
-import { Price, PriceFigure } from '@/components/price.tsx';
+import { Price } from '@/components/price.tsx';
+import { RackWall } from '@/components/rack-wall.tsx';
 import { RangeBar } from '@/components/range-bar.tsx';
 import { StockGrid } from '@/components/stock-grid.tsx';
 import { cityOf } from '@/data/locations.ts';
 import { MILESTONES } from '@/data/milestones.ts';
 import { compareText } from '@/lib/collator.ts';
 import { drivesOf } from '@/lib/drives.ts';
-import { formatDate } from '@/lib/format.ts';
-import {
-  cheapestByMemory,
-  kindColor,
-  KINDS,
-  meetsNeed,
-  rankByCost,
-} from '@/lib/market.ts';
+import { formatDate, formatGb } from '@/lib/format.ts';
+import { cheapestByMemory, KINDS, rankByCost } from '@/lib/market.ts';
 import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
+import { toRackUnit } from '@/lib/rack.ts';
 import { useSettings } from '@/lib/settings.ts';
 import { summarize } from '@/lib/statistics.ts';
 import { useAutoRefresh } from '@/lib/use-auto-refresh.ts';
@@ -95,65 +90,90 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
       .slice(0, SHOWN_DROPS),
     now,
     options,
+    rack: auction.map(toRackUnit),
   };
 };
 
 const lowest = (values: number[]) =>
   values.length === 0 ? 0 : Math.min(...values);
 
+const unitOf = ({ kind }: RentalOption, count: number) => {
+  if (kind === 'Cloud') {
+    return 'vCPU';
+  }
+
+  return count === 1 ? 'core' : 'cores';
+};
+
 const Answer = ({
-  months,
   option,
+  others,
 }: {
-  months: number;
-  option: RentalOption | undefined;
-}) =>
-  option === undefined ? (
-    <p className="rounded-md bg-surface p-5">
-      Nothing Hetzner sells right now is that large. Lower one of the sliders.
+  option: RentalOption;
+  others: RentalOption[];
+}) => (
+  <div className="panel self-start">
+    <p className="text-sm text-muted">Cheapest match</p>
+    <p className="mt-1 text-2xl font-semibold tracking-tight">
+      <Link
+        className="hover:underline"
+        to={option.href}
+      >
+        {option.name}
+      </Link>
     </p>
-  ) : (
-    <Link
-      className="price-tag group"
-      to={option.href}
-    >
-      <span className="flex items-baseline justify-between gap-3">
-        <strong className="narrow truncate text-lg group-hover:underline">
-          {option.name}
-        </strong>
-        <span className="shrink-0 text-sm">{option.kind}</span>
-      </span>
-      <span className="mt-3 block text-7xl">
-        <PriceFigure
-          ipv4={option.ipv4}
-          net={option.monthly}
-        />
-      </span>
-      <span className="narrow mt-3 block">
-        {option.cores ?? '?'} {option.kind === 'Cloud' ? 'vCPU' : 'cores'},{' '}
-        {option.ramGb} GB, {option.storage}
-      </span>
-      <span className="narrow block">
-        {option.locations.map(cityOf).join(', ')}
-        {option.setup > 0 && (
-          <>
-            , plus <Price net={option.setup} /> setup
-          </>
-        )}
-      </span>
-      <span className="sr-only">{` Cheapest for ${months} months.`}</span>
-    </Link>
-  );
+    <p className="mt-1 text-muted">
+      {option.kind}, {option.locations.map(cityOf).join(', ')}
+    </p>
+    <p className="mt-3">
+      {option.cores ?? '?'} {option.kind === 'Cloud' ? 'vCPU' : 'cores'},{' '}
+      {option.ramGb} GB, {option.storage}
+      {option.setup > 0 && (
+        <>
+          , plus <Price net={option.setup} /> setup
+        </>
+      )}
+    </p>
+    {others.length > 0 && (
+      <ul className="mt-4 divide-y divide-line border-y border-line text-sm">
+        {others.map((other) => (
+          <li key={other.id}>
+            <Link
+              className="group flex items-baseline justify-between gap-3 py-2"
+              to={other.href}
+            >
+              <span className="truncate group-hover:underline">
+                <span className="text-muted">{other.kind}</span> {other.name}
+              </span>
+              <Price
+                ipv4={other.ipv4}
+                net={other.monthly}
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    )}
+    <p className="mt-5">
+      <Link
+        className="button button-main"
+        to={option.href}
+      >
+        See this server
+      </Link>
+    </p>
+  </div>
+);
 
 const DropList = ({ drops, now }: { drops: JudgedServer[]; now: number }) => (
   <ol className="divide-y divide-line">
     {drops.map((server) => (
       <li key={server.id}>
         <Link
-          className="group grid grid-cols-[4.5rem_1fr_auto] items-center gap-4 py-3"
+          className="group grid grid-cols-[4.75rem_1fr_auto] items-center gap-4 py-3"
           to={`/auction/${server.id}`}
         >
-          <span className="narrow text-2xl font-bold">
+          <span className="num text-xl text-soon">
             <Countdown
               at={server.nextDropAt ?? now}
               now={now}
@@ -224,7 +244,7 @@ const DealList = ({ deals }: { deals: JudgedServer[] }) => (
 );
 
 const Home = ({ loaderData }: Route.ComponentProps) => {
-  const { auctionSummary, changes, cloud, deals, drops, now, options } =
+  const { auctionSummary, changes, cloud, deals, drops, now, options, rack } =
     loaderData;
   const { need, params, set } = useNeed();
   const { settings } = useSettings();
@@ -247,93 +267,60 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
 
   return (
     <>
-      <h1 className="max-w-4xl text-4xl leading-[1.02] sm:text-6xl">
-        The cheapest Hetzner server for what you need
-      </h1>
-      <p className="mt-5 max-w-[60ch] text-lg text-muted">
-        {`Every dot is a server you can order right now: ${options.length} offers from the cloud, the dedicated range and the auction, checked every minute.`}
-      </p>
-
-      <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-[20rem_1fr]">
-        <div>
-          <NeedControls
-            className="grid gap-x-6 gap-y-3 max-lg:sm:grid-cols-2"
-            need={need}
-            onChange={set}
-          />
-          <div className="mt-6">
-            <Answer
-              months={need.months}
-              option={best}
-            />
-          </div>
-          {others.length > 0 && (
-            <ul className="mt-5 space-y-1.5">
-              {others.map((option) => (
-                <li key={option.id}>
-                  <Link
-                    className="group flex items-baseline gap-2.5"
-                    to={option.href}
-                  >
-                    <span
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ background: kindColor(option.kind) }}
+      <div className="band pb-10 pt-10 sm:pt-14">
+        <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_22rem]">
+          <div>
+            <h1 className="max-w-3xl text-4xl leading-[1.12] sm:text-[3.4rem]">
+              {best === undefined ? (
+                'Hetzner sells nothing that large right now'
+              ) : (
+                <>
+                  <span className="text-cheaper">
+                    <Price
+                      ipv4={best.ipv4}
+                      net={best.monthly + best.setup / need.months}
                     />
-                    <span className="narrow truncate group-hover:underline">
-                      {option.kind}: {option.name}
-                    </span>
-                    <strong className="ms-auto">
-                      <Price
-                        ipv4={option.ipv4}
-                        net={option.monthly}
-                      />
-                    </strong>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-4">
-            <Link
-              className="text-link"
-              to={`/compare?${params.toString()}`}
-            >
-              {`Compare all ${ranked.length} matches`}
-            </Link>
-          </p>
-        </div>
-
-        <div className="min-w-0">
-          <ul className="mb-3 flex flex-wrap gap-x-6 gap-y-1">
-            {KINDS.map((kind) => {
-              const group = options.filter((option) => option.kind === kind);
-
-              return (
-                <li
-                  className="flex items-center gap-2"
-                  key={kind}
-                >
-                  <span
-                    className="size-3 rounded-full"
-                    style={{ background: kindColor(kind) }}
-                  />
-                  <span>{kind}</span>
-                  <span className="text-muted">
-                    {`${group.filter((option) => meetsNeed(option, need)).length} of ${group.length}`}
                   </span>
-                </li>
-              );
-            })}
-          </ul>
-          <MarketMap
-            best={best}
+                  {` a month gets you ${need.cores}\u{A0}${unitOf(best, need.cores)} and ${formatGb(need.ram).replace(' ', '\u{A0}')} at Hetzner`}
+                </>
+              )}
+            </h1>
+            <p className="mt-5 max-w-[62ch] text-lg leading-snug text-muted">
+              Say what you need. The racks below are the live server auction,
+              one slot per server, and the ones that fit stay lit.
+            </p>
+            <NeedControls
+              className="mt-8 grid max-w-3xl gap-x-12 gap-y-4 sm:grid-cols-2"
+              need={need}
+              onChange={set}
+            />
+            <p className="mt-6">
+              <Link
+                className="text-link"
+                to={`/compare?${params.toString()}`}
+              >
+                {`Compare all ${ranked.length} matches, cloud and dedicated too`}
+              </Link>
+            </p>
+          </div>
+          {best !== undefined && (
+            <Answer
+              option={best}
+              others={others}
+            />
+          )}
+        </div>
+        <div className="mt-12">
+          <RackWall
+            bestHref={ranked.find(({ kind }) => kind === 'Auction')?.href}
             need={need}
-            options={options}
+            now={now}
+            units={rack}
           />
         </div>
       </div>
 
-      <div className="mt-14">
+      <div className="border-b border-line py-8">
         <Figures
           items={[
             {
@@ -435,7 +422,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
       </div>
 
       <Section
-        intro={`Average price per month over ${TIER_MONTHS} months, setup fee included. The cheapest is on the yellow tag.`}
+        intro={`Average price per month over ${TIER_MONTHS} months, setup fee included. The cheapest is green.`}
         title="Cloud, dedicated or auction?"
       >
         <MemoryTiers
@@ -458,7 +445,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
             Prices and stock by location
           </Link>
         }
-        intro="Filled is in stock, outlined is sold out, empty is not sold there."
+        intro="A lit dot is in stock, a ring is sold out, and nothing means it is not sold there."
         title="Cloud stock right now"
       >
         <StockGrid products={cloud} />

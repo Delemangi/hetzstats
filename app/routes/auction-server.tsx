@@ -72,17 +72,17 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
       </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
-        <div className="self-start price-tag">
-          <p className="font-semibold">
+        <div className="panel">
+          <p className="text-muted">
             {isGone ? 'Last price per month' : 'Price per month'}
           </p>
-          <p className="mt-3 text-7xl">
+          <p className="mt-3 text-6xl">
             <PriceFigure
               ipv4={server.ipv4Price}
               net={server.price}
             />
           </p>
-          <p className="mt-3 text-sm">
+          <p className="mt-4 text-sm text-muted">
             {server.setup > 0
               ? `Plus ${formatPrice(server.setup)} setup`
               : 'No setup fee'}
@@ -95,7 +95,7 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
           {!isGone && (
             <p className="mt-4">
               <a
-                className="font-semibold underline underline-offset-3"
+                className="button button-main"
                 href="https://www.hetzner.com/sb/"
               >
                 Order on hetzner.com

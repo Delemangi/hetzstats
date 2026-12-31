@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
+const SERVER_PAGE = /\/auction\/\d+$/u;
 const RAM_FILTER = /ram=128/u;
 const PAGES = [
   '/',
@@ -129,6 +130,29 @@ test('a server is judged against similar ones', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Too few similar servers to compare' }),
   ).toBeVisible();
+});
+
+test('servers that do not fit go dark in the rack', async ({ page }) => {
+  await open(page, '/');
+
+  const units = page.locator('main a.unit');
+  const dark = page.locator('main a.unit[data-fits="false"]');
+
+  await expect(units).toHaveCount(8);
+
+  const before = await dark.count();
+
+  await page.getByLabel('Memory', { exact: true }).fill('7');
+  await expect(page).toHaveURL(RAM_FILTER);
+  await expect.poll(() => dark.count()).toBeGreaterThan(before);
+  await units.first().click();
+
+  // The first tap on a touch screen only says what the server is.
+  if (page.url().includes('ram=128')) {
+    await units.first().click();
+  }
+
+  await expect(page).toHaveURL(SERVER_PAGE);
 });
 
 test('comparison counts the setup fee', async ({ page }) => {

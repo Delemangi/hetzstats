@@ -4,7 +4,7 @@ import type { JudgedServer, StatRow } from '~/queries/auction.ts';
 
 import { BarList, Columns } from '@/components/bars.tsx';
 import { HistoryPanel } from '@/components/history-panel.tsx';
-import { Figures, PageHeader, Panel, Section } from '@/components/page.tsx';
+import { PageHeader, Panel, Section } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
 import { RangeBar } from '@/components/range-bar.tsx';
 import { cpuSpec } from '@/data/cpus.ts';
@@ -236,12 +236,8 @@ const Market = ({ loaderData }: Route.ComponentProps) => {
 
   return (
     <>
-      <PageHeader title="Auction statistics">
-        {`What the ${servers.length} servers in the auction cost right now, when they get cheaper, and which ones people took.`}
-      </PageHeader>
-
-      <Figures
-        items={[
+      <PageHeader
+        figures={[
           {
             label: 'Median price',
             note: 'per month',
@@ -255,6 +251,7 @@ const Market = ({ loaderData }: Route.ComponentProps) => {
           {
             label: 'Good prices',
             note: `of ${judged.length} that can be judged`,
+            tone: 'good',
             value: good.length,
           },
           {
@@ -268,35 +265,39 @@ const Market = ({ loaderData }: Route.ComponentProps) => {
                 {
                   label: 'Most drops in one hour',
                   note: `from ${formatDateTime(busiest.at)}`,
+                  tone: 'soon' as const,
                   value: busiest.count,
                 },
               ]),
         ]}
-      />
+        title="Auction statistics"
+      >
+        {`What the ${servers.length} servers in the auction cost right now, when they get cheaper, and which ones people took.`}
+      </PageHeader>
 
       <div className="mt-12 grid gap-5 lg:grid-cols-2">
         <Panel
-          text="How many servers there are in each price band."
+          text="How many servers there are in each price band. The median is in the green one."
           title="Where the prices are"
         >
           <Columns
-            color="var(--kind-auction)"
             columns={priceBands(servers.map(({ price }) => toShown(price))).map(
               ({ count, from: low, to }) => ({
                 label: formatEuro(low),
                 title: `${count} from ${formatEuro(low)} to ${formatEuro(to)}`,
                 value: count,
+                ...(low <= toShown(summary.median) &&
+                  to > toShown(summary.median) && { tone: 'good' as const }),
               }),
             )}
             title="Auction servers by monthly price"
           />
         </Panel>
         <Panel
-          text="Servers that get cheaper in each of the next 24 hours, in UTC. Good times to look again."
+          text="Servers that get cheaper in each of the next 24 hours, in UTC. The busiest hour is amber."
           title="When prices drop next"
         >
           <Columns
-            color="var(--kind-auction)"
             columns={drops.map(({ at, count }, index) => {
               const hour = String(new Date(at * 1_000).getUTCHours()).padStart(
                 2,
@@ -307,6 +308,7 @@ const Market = ({ loaderData }: Route.ComponentProps) => {
                 ...(index % 4 === 0 && { label: `${hour}:00` }),
                 title: `${count} within the hour from ${formatDateTime(at)}`,
                 value: count,
+                ...(at === busiest?.at && { tone: 'soon' as const }),
               };
             })}
             title="Price drops per hour over the next day"
@@ -334,7 +336,6 @@ const Market = ({ loaderData }: Route.ComponentProps) => {
                     },
                   ];
             })}
-            color="var(--kind-auction)"
             format={formatPrice}
           />
         </Panel>
@@ -365,7 +366,6 @@ const Market = ({ loaderData }: Route.ComponentProps) => {
                 ),
                 value: group.length,
               }))}
-            color="var(--kind-auction)"
             format={String}
           />
         </Panel>
@@ -420,7 +420,6 @@ const Market = ({ loaderData }: Route.ComponentProps) => {
                 label,
                 value: group.length,
               }))}
-            color="var(--kind-auction)"
             format={String}
           />
         </Panel>

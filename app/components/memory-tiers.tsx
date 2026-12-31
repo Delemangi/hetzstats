@@ -24,15 +24,13 @@ const Cell = ({
       className="group block"
       to={option.href}
     >
-      <span
-        className={`narrow text-xl font-bold ${isWinner ? 'rounded-xs bg-tag px-1.5 py-0.5 text-tag-ink' : ''}`}
-      >
+      <span className={`text-lg font-medium ${isWinner ? 'best' : ''}`}>
         <Price
           ipv4={option.ipv4}
           net={option.monthly + option.setup / months}
         />
       </span>
-      <span className="narrow mt-1.5 block text-sm text-muted group-hover:underline">
+      <span className="narrow mt-1 block text-sm text-muted group-hover:underline">
         {option.name}, {option.cores ?? '?'}{' '}
         {option.kind === 'Cloud' ? 'vCPU' : 'cores'}, {option.storage}
       </span>

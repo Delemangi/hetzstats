@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 
 import { AuctionTable } from '@/components/auction-table.tsx';
 import { HistoryPanel } from '@/components/history-panel.tsx';
-import { Figures, PageHeader, Section } from '@/components/page.tsx';
+import { PageHeader, Section } from '@/components/page.tsx';
 import { PriceGuideTable } from '@/components/price-guide-table.tsx';
 import { Price } from '@/components/price.tsx';
 import { cpuSpec } from '@/data/cpus.ts';
@@ -88,14 +88,8 @@ const Cpu = ({ loaderData }: Route.ComponentProps) => {
 
   return (
     <>
-      <PageHeader title={name}>
-        {spec === null
-          ? 'A CPU in the Hetzner server auction.'
-          : `${spec.cores} cores and ${spec.threads} threads, released in ${spec.year}.`}
-      </PageHeader>
-
-      <Figures
-        items={[
+      <PageHeader
+        figures={[
           { label: 'On offer', note: 'servers now', value: onOffer.length },
           ...(cheapest === undefined
             ? []
@@ -103,6 +97,7 @@ const Cpu = ({ loaderData }: Route.ComponentProps) => {
                 {
                   label: 'Cheapest now',
                   note: `${cheapest.ramGb} GB memory`,
+                  tone: 'good' as const,
                   value: <Price net={cheapest.price} />,
                 },
               ]),
@@ -126,7 +121,12 @@ const Cpu = ({ loaderData }: Route.ComponentProps) => {
                 },
               ]),
         ]}
-      />
+        title={name}
+      >
+        {spec === null
+          ? 'A CPU in the Hetzner server auction.'
+          : `${spec.cores} cores and ${spec.threads} threads, released in ${spec.year}.`}
+      </PageHeader>
 
       {guide.length > 0 && (
         <Section title="What to pay">

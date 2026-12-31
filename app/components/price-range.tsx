@@ -32,11 +32,11 @@ export const PriceRange = ({
           }}
         />
         <span
-          className="absolute top-0 h-6 w-0.5 -translate-x-1/2 bg-ink"
+          className="absolute top-0 h-6 w-0.5 -translate-x-1/2 bg-muted"
           style={{ left: at(summary.median) }}
         />
         <span
-          className="absolute top-1/2 size-4 -translate-1/2 rounded-full border-2 border-ink bg-tag"
+          className="absolute top-1/2 size-4 -translate-1/2 rounded-full bg-ink ring-4 ring-surface"
           style={{ left: at(price) }}
         />
       </div>

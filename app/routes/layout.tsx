@@ -19,12 +19,12 @@ export const loader = async ({ context }: Route.LoaderArgs) => ({
 export const shouldRevalidate = () => false;
 
 const LINKS = [
-  ['/prices', 'What to pay'],
   ['/auction', 'Auction'],
-  ['/auction/market', 'Statistics'],
   ['/cloud', 'Cloud'],
   ['/dedicated', 'Dedicated'],
   ['/compare', 'Compare'],
+  ['/prices', 'What to pay'],
+  ['/auction/market', 'Statistics'],
   ['/changes', 'Changes'],
 ] as const;
 
@@ -162,17 +162,17 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
       >
         Skip to content
       </a>
-      <header>
-        <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-8 px-4 pt-3 lg:grid-cols-[auto_1fr_auto]">
+      <header className="relative z-10 border-b border-line bg-band">
+        <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-8 px-4 max-lg:pt-3 lg:grid-cols-[auto_1fr_auto]">
           <NavLink
-            className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight"
+            className="flex items-center gap-2.5 text-lg font-semibold tracking-tight"
             to="/"
           >
             <img
               alt=""
-              height="30"
+              height="26"
               src="/icon.svg"
-              width="30"
+              width="26"
             />
             <span>Hetzstats</span>
           </NavLink>
@@ -193,7 +193,7 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
 
               return (
                 <NavLink
-                  className={`whitespace-nowrap px-2.5 py-3 ${isActive ? 'font-semibold shadow-[inset_0_-3px_0_var(--tag)]' : 'text-muted hover:text-ink'}`}
+                  className={`whitespace-nowrap px-3 py-4 ${isActive ? 'font-medium shadow-[inset_0_-2px_0_var(--tag)]' : 'text-muted hover:text-ink'}`}
                   data-active={isActive}
                   end
                   key={href}
@@ -207,12 +207,12 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
         </div>
       </header>
       <main
-        className="mx-auto max-w-7xl px-4 pb-24 pt-10"
+        className="mx-auto max-w-7xl px-4 pb-24"
         id="content"
       >
         <Outlet />
       </main>
-      <footer className="bg-surface">
+      <footer className="border-t border-line bg-band">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-10 gap-y-6 px-4 py-10 text-sm text-muted">
           <p className="max-w-xl">
             Independent project, not affiliated with Hetzner Online GmbH. Prices

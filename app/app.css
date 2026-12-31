@@ -1,9 +1,12 @@
-@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/instrument-sans/wdth.css";
+@import "@fontsource-variable/martian-mono/wdth.css";
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, monospace;
   --color-paper: var(--paper);
+  --color-band: var(--band);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
@@ -13,29 +16,35 @@
   --color-tag-ink: var(--tag-ink);
   --color-cheaper: var(--cheaper);
   --color-dearer: var(--dearer);
+  --color-soon: var(--soon);
   --color-link: var(--link);
 }
 
+/* Neutral metal. Colour is kept for what a status light would say: green for
+   a good price or stock, amber for a drop that is close, red for the rest. */
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#f2f4fb, #0a1330);
-  --surface: light-dark(#ffffff, #101d45);
-  --raised: light-dark(#e6eaf7, #1a2a5e);
-  --ink: light-dark(#0c1840, #eef1fb);
-  --muted: light-dark(#515d85, #a3aed4);
-  --line: light-dark(#d5dbed, #23336b);
-  --track: light-dark(#cdd5ec, #2b3d7c);
-  --tag: #ffd43b;
-  --tag-ink: #0c1840;
-  --tag-edge: #c99b00;
-  --cheaper: light-dark(#08704f, #46d3a2);
-  --dearer: light-dark(#b0381a, #ff9a78);
-  --link: light-dark(#1d4fc4, #9dbbff);
-  --kind-auction: light-dark(#b98500, #bb8a00);
+  --paper: light-dark(#f8f8f9, #0c0d0f);
+  --band: light-dark(#eeeff1, #131417);
+  --surface: light-dark(#ffffff, #17191c);
+  --raised: light-dark(#e4e6e9, #23262b);
+  --ink: light-dark(#15171a, #f3f4f5);
+  --muted: light-dark(#5a606a, #9ca2ab);
+  --line: light-dark(#d9dce0, #292c32);
+  --track: light-dark(#cfd3d8, #33373e);
+  --tag: light-dark(#0a7a50, #4be3a4);
+  --tag-ink: light-dark(#ffffff, #04140c);
+  --cheaper: light-dark(#0a7a50, #4be3a4);
+  --dearer: light-dark(#bb3a22, #ff8069);
+  --soon: light-dark(#965600, #ffb84d);
+  --link: light-dark(#0a7a50, #4be3a4);
+  --vent: light-dark(rgb(20 24 30 / 9%), rgb(255 255 255 / 6%));
+  --bar: light-dark(#8d95a0, #6d747f);
+  --kind-auction: light-dark(#b98500, #c8941a);
   --kind-cloud: light-dark(#2468dd, #3f8ff0);
   --kind-dedicated: light-dark(#cf2f68, #e5588a);
-  --series-1: light-dark(#1f6feb, #4c8dff);
-  --series-2: light-dark(#c2410c, #e06a35);
+  --series-1: light-dark(#1f6feb, #3f8cff);
+  --series-2: light-dark(#c2410c, #e0692f);
   --series-3: light-dark(#0f8a6b, #1fa37f);
   --series-4: light-dark(#8b5cf6, #9a74f0);
   --series-5: light-dark(#b8860b, #b98a16);
@@ -51,20 +60,28 @@
 }
 
 @layer base {
+  html {
+    font-size: 95%;
+  }
+
   body {
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
+    overflow-x: clip;
   }
 
   h1,
   h2,
   h3 {
-    font-stretch: 116%;
-    font-weight: 750;
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    letter-spacing: -0.015em;
     text-wrap: balance;
+  }
+
+  h1 {
+    letter-spacing: -0.028em;
   }
 
   ::selection {
@@ -73,7 +90,8 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--link);
+    border-radius: 3px;
+    outline: 2px solid var(--link);
     outline-offset: 2px;
   }
 
@@ -89,86 +107,156 @@
 }
 
 @utility narrow {
-  font-stretch: 84%;
+  font-stretch: 92%;
+}
+
+/* Figures read off a display. Martian Mono is wide, so it is set condensed. */
+@utility num {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  font-stretch: 82%;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+
+  & & {
+    font-size: 1em;
+  }
+}
+
+@utility best {
+  background: color-mix(in srgb, var(--cheaper) 15%, transparent);
+  border-radius: 4px;
+  color: var(--cheaper);
+  padding: 0.15em 0.4em;
 }
 
 @utility field {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 6px;
-  min-height: 2.5rem;
-  padding-inline: 0.6rem;
+  min-height: 2.4rem;
+  padding-inline: 0.7rem;
+
+  &:hover {
+    border-color: var(--muted);
+  }
+}
+
+/* Runs to both edges of the window, with the holes of a rack door. */
+@utility band {
+  background-color: var(--band);
+  border-bottom: 1px solid var(--line);
+  isolation: isolate;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+  position: relative;
+
+  &::before {
+    background-image: radial-gradient(var(--vent) 1.5px, transparent 1.7px);
+    background-size: 11px 11px;
+    content: "";
+    inset: 0;
+    mask-image: linear-gradient(100deg, transparent 35%, black);
+    position: absolute;
+    z-index: -1;
+  }
+}
+
+@utility led {
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+  height: 0.5rem;
+  width: 0.5rem;
 }
 
 @layer components {
+  .led-good {
+    background: var(--cheaper);
+    box-shadow: 0 0 0.5rem color-mix(in srgb, var(--cheaper) 70%, transparent);
+  }
+
+  .led-soon {
+    background: var(--soon);
+    box-shadow: 0 0 0.5rem color-mix(in srgb, var(--soon) 70%, transparent);
+  }
+
+  .led-out {
+    box-shadow: inset 0 0 0 1.5px var(--dearer);
+  }
+
   .text-link {
-    color: var(--link);
     text-decoration: underline;
+    text-decoration-color: var(--link);
     text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
+    text-underline-offset: 4px;
   }
 
   .text-link:hover {
-    text-decoration-thickness: 2px;
-  }
-
-  /* Every price that can be ordered hangs on one of these. */
-  .price-tag {
-    background: var(--tag);
-    border-radius: 3px;
-    box-shadow: 0 3px 0 var(--tag-edge);
-    color: var(--tag-ink);
-    display: block;
-    padding: 1.1rem 1.25rem 1rem;
+    color: var(--link);
   }
 
   .panel {
     background: var(--surface);
-    border-radius: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
     min-width: 0;
-    padding: 1.25rem;
+    padding: 1.35rem;
   }
 
   .chip {
     align-items: center;
-    background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 6px;
     display: inline-flex;
     gap: 0.45rem;
-    min-height: 2.25rem;
-    padding-inline: 0.85rem;
+    min-height: 2.1rem;
+    padding-inline: 0.7rem;
+    transition:
+      background-color 120ms,
+      border-color 120ms;
     white-space: nowrap;
   }
 
   .chip:hover {
-    border-color: var(--muted);
+    background: var(--raised);
   }
 
   .chip:is([aria-pressed="true"], [aria-current="true"], :has(:checked)) {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--paper);
+    background: color-mix(in srgb, var(--cheaper) 14%, transparent);
+    border-color: color-mix(in srgb, var(--cheaper) 60%, transparent);
   }
 
   .chip:has(:focus-visible) {
-    outline: 3px solid var(--link);
+    outline: 2px solid var(--link);
     outline-offset: 2px;
   }
 
   .button {
     align-items: center;
-    background: var(--raised);
+    background: var(--surface);
+    border: 1px solid var(--line);
     border-radius: 6px;
     display: inline-flex;
     font-weight: 600;
     gap: 0.5rem;
-    min-height: 2.5rem;
-    padding-inline: 1rem;
+    min-height: 2.4rem;
+    padding-inline: 0.95rem;
+    transition: background-color 120ms;
   }
 
   .button:hover {
-    background: var(--line);
+    background: var(--raised);
+  }
+
+  .button-main {
+    background: var(--tag);
+    border-color: transparent;
+    color: var(--tag-ink);
+  }
+
+  .button-main:hover {
+    background: color-mix(in srgb, var(--tag) 86%, var(--ink));
   }
 
   .slider {
@@ -187,7 +275,7 @@
       var(--track) var(--filled)
     );
     border-radius: 999px;
-    height: 0.5rem;
+    height: 0.25rem;
   }
 
   .slider::-moz-range-track {
@@ -197,39 +285,171 @@
       var(--track) var(--filled)
     );
     border-radius: 999px;
-    height: 0.5rem;
+    height: 0.25rem;
   }
 
   .slider::-webkit-slider-thumb {
     appearance: none;
-    background: var(--tag);
-    border: 3px solid var(--tag-ink);
-    border-radius: 3px;
-    height: 1.5rem;
+    background: light-dark(#ffffff, #f3f4f5);
+    border: 1px solid light-dark(#8d95a0, transparent);
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+    height: 1.25rem;
     margin-top: -0.5rem;
-    width: 1.1rem;
+    width: 0.75rem;
   }
 
   .slider::-moz-range-thumb {
-    background: var(--tag);
-    border: 3px solid var(--tag-ink);
-    border-radius: 3px;
+    background: light-dark(#ffffff, #f3f4f5);
+    border: 1px solid light-dark(#8d95a0, transparent);
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
     box-sizing: border-box;
-    height: 1.5rem;
-    width: 1.1rem;
+    height: 1.25rem;
+    width: 0.75rem;
   }
 
   .settings-panel {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 10px;
-    box-shadow: 0 18px 50px rgb(4 9 28 / 35%);
+    border-radius: 8px;
+    box-shadow: 0 18px 50px rgb(0 0 0 / 35%);
     color: var(--ink);
     inset: 3.75rem max(1rem, calc((100vw - 80rem) / 2)) auto auto;
     margin: 0;
     padding: 1.25rem;
-    position: absolute;
+    position: fixed;
     width: min(20rem, calc(100vw - 2rem));
+  }
+
+  /* A rack stays dark in both themes, as the real ones are. */
+  .rack {
+    background: #08090a;
+    border: 1px solid light-dark(#3a3f47, #2c3036);
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 3px #15171a;
+    display: grid;
+    gap: 2px;
+    padding: 7px 6px;
+  }
+
+  .unit {
+    --lamp: #c3c9d1;
+
+    align-items: center;
+    background: linear-gradient(#3b4149, #262a30);
+    border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
+    color: #e6e9ec;
+    display: flex;
+    gap: 5px;
+    height: 1.5rem;
+    min-width: 0;
+    padding-inline: 6px;
+    position: relative;
+    transition:
+      background-color 200ms,
+      opacity 200ms;
+  }
+
+  .unit-empty {
+    background: #0f1113;
+    box-shadow: none;
+  }
+
+  .unit-lamp {
+    background: var(--lamp);
+    border-radius: 999px;
+    flex-shrink: 0;
+    height: 5px;
+    width: 5px;
+  }
+
+  .unit[data-state="good"] {
+    --lamp: #4be3a4;
+
+    color: #4be3a4;
+  }
+
+  .unit[data-state="high"] {
+    --lamp: #ff8069;
+  }
+
+  .unit[data-state="good"] .unit-lamp {
+    box-shadow: 0 0 7px 1px var(--lamp);
+  }
+
+  .unit[data-soon="true"] .unit-lamp {
+    --lamp: #ffb84d;
+
+    animation: blink 1.4s steps(2, jump-none) infinite;
+    box-shadow: 0 0 7px 1px var(--lamp);
+  }
+
+  .unit[data-fits="false"] {
+    background: #121417;
+    box-shadow: none;
+    color: #565c65;
+  }
+
+  .unit[data-fits="false"] .unit-lamp {
+    animation: none;
+    background: #2b2f35;
+    box-shadow: none;
+  }
+
+  .unit[data-fits="false"] .bay {
+    background: #1d2024;
+  }
+
+  .unit[data-active="true"] {
+    background: linear-gradient(#4a505a, #343941);
+    z-index: 1;
+  }
+
+  .unit[data-best="true"] {
+    outline: 1.5px solid #4be3a4;
+    outline-offset: 0;
+    z-index: 1;
+  }
+
+  .bay {
+    background: #858d98;
+    border-radius: 1px;
+    height: 10px;
+    width: 3px;
+  }
+
+  .bay-hdd {
+    width: 6px;
+  }
+
+  @keyframes blink {
+    from {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0.25;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unit .unit-lamp {
+      animation: none !important;
+    }
+  }
+
+  @media (width < 40rem) {
+    .unit {
+      gap: 3px;
+      height: 1.05rem;
+      padding-inline: 4px;
+    }
+
+    .unit-price {
+      display: none;
+    }
   }
 
   /* Wide tables scroll inside their own box, never the page. */
@@ -244,7 +464,7 @@
   }
 
   .table-scroll :is(th, td) {
-    padding: 0.7rem 0.75rem;
+    padding: 0.65rem 0.75rem;
     text-align: start;
     vertical-align: middle;
   }
@@ -254,10 +474,10 @@
   }
 
   .table-scroll thead th {
-    border-bottom: 2px solid var(--line);
+    border-bottom: 1px solid color-mix(in srgb, var(--muted) 55%, transparent);
     color: var(--muted);
     font-size: 0.85rem;
-    font-weight: 500;
+    font-weight: 400;
     white-space: nowrap;
   }
 

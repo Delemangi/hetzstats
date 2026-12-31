@@ -180,6 +180,7 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
                       {
                         label: 'Lowest',
                         note: 'per month',
+                        tone: 'good' as const,
                         value: <Price net={summary.min} />,
                       },
                       {
@@ -192,7 +193,6 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
             />
             {shown.length > 1 && (
               <Columns
-                color="var(--kind-auction)"
                 columns={priceBands(
                   shown.map(({ price }) => toShown(price)),
                 ).map(({ count, from, to }) => ({

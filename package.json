@@ -21,7 +21,8 @@
     "typegen": "cf workers types && react-router typegen"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.2",
+    "@fontsource-variable/instrument-sans": "^6.0.1",
+    "@fontsource-variable/martian-mono": "^6.0.3",
     "drizzle-orm": "^0.45.4",
     "isbot": "^5.2.11",
     "react": "^19.3.1",

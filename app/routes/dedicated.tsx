@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-import { Figures, PageHeader } from '@/components/page.tsx';
+import { PageHeader } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
 import { cityOf } from '@/data/locations.ts';
 import { meetsNeed } from '@/lib/market.ts';
@@ -72,13 +72,8 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
 
   return (
     <>
-      <PageHeader title="Dedicated servers">
-        New servers at fixed prices. The setup fee is paid once, so the first
-        year costs more than twelve times the monthly price.
-      </PageHeader>
-
-      <Figures
-        items={[
+      <PageHeader
+        figures={[
           { label: 'Models', note: 'on sale', value: loaderData.length },
           {
             label: 'Cheapest',
@@ -110,10 +105,15 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
           {
             label: 'Beaten by the auction',
             note: 'on price, for the same size',
+            tone: 'good',
             value: beaten,
           },
         ]}
-      />
+        title="Dedicated servers"
+      >
+        New servers at fixed prices. The setup fee is paid once, so the first
+        year costs more than twelve times the monthly price.
+      </PageHeader>
 
       <div className="table-scroll mt-12">
         <table>
@@ -194,7 +194,7 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
                   <td className="narrow min-w-36 max-md:hidden">
                     {specs.storage}
                   </td>
-                  <td className="number narrow text-xl font-bold">
+                  <td className="number text-lg font-medium">
                     <Price
                       ipv4={IPV4}
                       net={monthly}
@@ -206,12 +206,12 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
                   <td className="min-w-40">
                     <span className="flex h-2.5 gap-0.5">
                       <span
-                        className="rounded-s-xs bg-(--kind-dedicated)"
+                        className="rounded-s-xs bg-(--bar)"
                         style={{ width: `${(monthly / highest) * PERCENT}%` }}
                         title="Monthly price"
                       />
                       <span
-                        className="rounded-e-xs bg-(--kind-dedicated) opacity-45"
+                        className="rounded-e-xs bg-(--bar) opacity-45"
                         style={{
                           width: `${(setup / MONTHS / highest) * PERCENT}%`,
                         }}

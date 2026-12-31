@@ -8,13 +8,13 @@ const stateOf = (product: ProductWithOffers, location: string) => {
   const offer = product.offers.find((item) => item.location === location);
 
   if (offer === undefined || offer.priceMonthly === null) {
-    return { className: 'bg-transparent', text: 'not sold here' };
+    return { className: '', text: 'not sold here' };
   }
 
   return offer.available === 1
-    ? { className: 'bg-cheaper', text: 'in stock' }
+    ? { className: 'led size-2.5 led-good', text: 'in stock' }
     : {
-        className: 'bg-transparent ring-2 ring-inset ring-dearer/70',
+        className: 'led size-2.5 led-out',
         text: 'sold out',
       };
 };
@@ -22,7 +22,7 @@ const stateOf = (product: ProductWithOffers, location: string) => {
 // Every cloud type against every location, small enough to take in at once.
 export const StockGrid = ({ products }: { products: ProductWithOffers[] }) => (
   <div className="relative overflow-x-auto pb-1">
-    <table className="w-full min-w-3xl table-fixed border-separate border-spacing-1">
+    <table className="w-full min-w-3xl table-fixed border-collapse">
       <caption className="sr-only">Cloud stock by type and location</caption>
       <thead>
         <tr>
@@ -34,7 +34,7 @@ export const StockGrid = ({ products }: { products: ProductWithOffers[] }) => (
           </th>
           {products.map(({ id, name }) => (
             <th
-              className="h-14 align-bottom font-normal"
+              className="h-16 pb-2 align-bottom font-normal"
               key={id}
               scope="col"
             >
@@ -50,7 +50,10 @@ export const StockGrid = ({ products }: { products: ProductWithOffers[] }) => (
       </thead>
       <tbody>
         {LOCATION_ORDER.map((location) => (
-          <tr key={location}>
+          <tr
+            className="h-9 border-t border-line hover:bg-surface"
+            key={location}
+          >
             <th
               className="narrow text-start text-sm font-normal text-muted"
               scope="row"
@@ -62,11 +65,11 @@ export const StockGrid = ({ products }: { products: ProductWithOffers[] }) => (
 
               return (
                 <td
-                  className="p-0"
+                  className="p-0 text-center"
                   key={product.id}
                 >
                   <span
-                    className={`block h-6 rounded-xs ${className}`}
+                    className={`inline-block ${className}`}
                     title={`${product.name} in ${cityOf(location)}: ${text}`}
                   >
                     <span className="sr-only">{text}</span>

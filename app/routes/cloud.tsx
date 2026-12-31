@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 
 import type { Offer, ProductWithOffers } from '~/queries/products.ts';
 
-import { Figures, PageHeader } from '@/components/page.tsx';
+import { PageHeader } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
 import { cityOf, LOCATION_ORDER } from '@/data/locations.ts';
 import { formatDuration, formatGb } from '@/lib/format.ts';
@@ -121,21 +121,13 @@ const OfferCell = ({
     <td className="narrow whitespace-nowrap">
       {offer.available === 1 ? (
         <span className="flex items-center gap-2">
-          <span className="size-2.5 rounded-full bg-cheaper" />
+          <span className="led led-good" />
           <span className="sr-only">In stock: </span>
-          <span
-            className={
-              isLowest
-                ? 'rounded-xs bg-tag px-1.5 font-bold text-tag-ink'
-                : 'font-semibold'
-            }
-          >
-            {price}
-          </span>
+          <span className={isLowest ? 'best font-medium' : ''}>{price}</span>
         </span>
       ) : (
         <span className="flex items-center gap-2 text-muted">
-          <span className="size-2.5 rounded-full ring-2 ring-inset ring-dearer" />
+          <span className="led led-out" />
           <span>
             <span className="sr-only">Sold out: </span>
             <s>{price}</s>
@@ -210,16 +202,12 @@ const Cloud = ({ loaderData }: Route.ComponentProps) => {
 
   return (
     <>
-      <PageHeader title="Cloud prices and stock">
-        Every server type in every location, checked once a minute. The cheapest
-        location in stock is on the yellow tag.
-      </PageHeader>
-
-      <Figures
-        items={[
+      <PageHeader
+        figures={[
           {
             label: 'In stock',
             note: `of ${offers.length} type and location pairs`,
+            tone: 'good',
             value: inStock.length,
           },
           {
@@ -238,7 +226,11 @@ const Cloud = ({ loaderData }: Route.ComponentProps) => {
             value: <Price net={perGb} />,
           },
         ]}
-      />
+        title="Cloud prices and stock"
+      >
+        Every server type in every location, checked once a minute. The cheapest
+        location in stock is highlighted.
+      </PageHeader>
       <h2 className="mb-4 mt-12 text-lg">Types in stock by location</h2>
       <ul className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
         {LOCATION_ORDER.map((location) => {
@@ -253,7 +245,7 @@ const Cloud = ({ loaderData }: Route.ComponentProps) => {
                   <strong className="text-ink">{count}</strong> of {here.length}
                 </span>
               </span>
-              <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-raised">
+              <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-raised">
                 <span
                   className="block h-full rounded-full bg-cheaper"
                   style={{

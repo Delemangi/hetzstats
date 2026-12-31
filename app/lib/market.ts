@@ -17,7 +17,7 @@ export const kindColor = (kind: Kind) => `var(--kind-${kind.toLowerCase()})`;
 
 // An unknown core count is kept rather than silently dropped.
 export const meetsNeed = (
-  option: RentalOption,
+  option: Pick<RentalOption, 'cores' | 'diskGb' | 'ramGb'>,
   { cores, disk, ram }: Pick<Need, 'cores' | 'disk' | 'ram'>,
 ) =>
   (option.cores === null || option.cores >= cores) &&

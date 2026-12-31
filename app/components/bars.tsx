@@ -16,7 +16,7 @@ export type Bar = {
 // Horizontal bars with the number at the end of each.
 export const BarList = ({
   bars,
-  color = 'var(--series-1)',
+  color = 'var(--bar)',
   format,
 }: {
   bars: Bar[];
@@ -50,7 +50,7 @@ export const BarList = ({
                 width: `${(value / highest) * WIDEST}%`,
               }}
             />
-            <span className="whitespace-nowrap text-sm font-semibold">
+            <span className="num whitespace-nowrap font-medium">
               {format(value)}
             </span>
             {note !== undefined && (
@@ -68,12 +68,16 @@ export type Column = {
   // Shown under the axis. Leave it out for most columns.
   label?: string;
   title: string;
+  // For the one or two bars worth looking at first.
+  tone?: 'good' | 'soon';
   value: number;
 };
 
+const TONES = { good: 'var(--cheaper)', soon: 'var(--soon)' };
+
 // Upright bars with a label on hover or focus.
 export const Columns = ({
-  color = 'var(--series-1)',
+  color = 'var(--bar)',
   columns,
   height = 180,
   title,
@@ -106,7 +110,8 @@ export const Columns = ({
             <span
               className="rounded-t-sm group-hover:brightness-125"
               style={{
-                background: color,
+                background:
+                  column.tone === undefined ? color : TONES[column.tone],
                 height: `${(column.value / highest) * PERCENT}%`,
                 minHeight: column.value > 0 ? 2 : 0,
                 opacity: column.isMuted === true ? 0.3 : 1,

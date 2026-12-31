@@ -1,9 +1,10 @@
 import type { ShouldRevalidateFunctionArgs } from 'react-router';
 
 import { CostChart } from '@/components/cost-chart.tsx';
+import { MarketMap } from '@/components/market-map.tsx';
 import { NeedControls } from '@/components/need-controls.tsx';
 import { OptionTable } from '@/components/option-table.tsx';
-import { PageHeader, Panel } from '@/components/page.tsx';
+import { PageHeader, Panel, Section } from '@/components/page.tsx';
 import { kindColor, KINDS, rankByCost } from '@/lib/market.ts';
 import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
@@ -102,6 +103,16 @@ const Compare = ({ loaderData }: Route.ComponentProps) => {
           </Panel>
         )}
       </div>
+      <Section
+        intro="Every dot is a server you can order now. Dimmed ones are too small, and the marked one is the cheapest match."
+        title="Everything on sale"
+      >
+        <MarketMap
+          best={matches[0]}
+          need={need}
+          options={loaderData.options.filter(({ kind }) => !hidden.has(kind))}
+        />
+      </Section>
       <p
         aria-live="polite"
         className="mb-2 mt-12 text-muted"

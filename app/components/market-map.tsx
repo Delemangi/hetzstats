@@ -14,7 +14,7 @@ import { usePrice } from '@/lib/settings.ts';
 import { useWidth } from './chart-frame.ts';
 
 const HEIGHT = 520;
-const MARGIN = { bottom: 44, left: 46, right: 6, top: 34 };
+const MARGIN = { bottom: 44, left: 54, right: 6, top: 34 };
 const TICKS = [5, 10, 20, 50, 100, 200, 500, 1_000, 2_000];
 const NARROW = 560;
 const REACH = 26;
@@ -346,7 +346,7 @@ export const MarketMap = ({
       </svg>
       {active !== null && (
         <div
-          className="pointer-events-none absolute z-10 w-max max-w-60 rounded-md bg-ink px-3 py-2.5 text-sm text-paper"
+          className="pointer-events-none absolute z-10 w-max max-w-60 rounded-md border border-line bg-surface px-3 py-2.5 text-sm shadow-xl"
           style={{
             top: Math.max(0, active.y - 40),
             ...(active.x > width / 2

@@ -27,7 +27,7 @@ const StarButton = ({
   <button
     aria-label={`Star ${name}`}
     aria-pressed={isStarred}
-    className="grid size-10 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink aria-pressed:text-(--kind-auction)"
+    className="grid size-10 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink aria-pressed:text-soon"
     onClick={onToggle}
     type="button"
   >
@@ -127,7 +127,7 @@ const ServerRow = ({
           </span>
         )}
       </td>
-      <td className="narrow whitespace-nowrap max-md:hidden">
+      <td className="whitespace-nowrap max-md:hidden">
         {server.nextDropAt === null ? (
           <span className="text-muted">Fixed</span>
         ) : (
@@ -157,7 +157,7 @@ const ServerRow = ({
         )}
       </td>
       <td className="number whitespace-nowrap">
-        <span className="narrow text-xl font-bold">
+        <span className="text-lg font-medium">
           <Price
             ipv4={server.ipv4Price}
             net={server.price}

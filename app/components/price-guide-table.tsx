@@ -82,7 +82,7 @@ export const PriceGuideTable = ({ rows }: { rows: PriceGuideRow[] }) => {
                   </span>
                 </th>
                 <td className="number">
-                  <span className="narrow rounded-xs bg-tag px-1.5 py-0.5 text-lg font-bold text-tag-ink">
+                  <span className="best font-medium">
                     <Price
                       ipv4={IPV4}
                       net={goodPrice(row.summary)}
