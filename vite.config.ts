@@ -7,6 +7,8 @@ import { defineConfig } from 'vite';
 const statePath = process.env['STATE_PATH'];
 
 export default defineConfig({
+  // Finds every dependency at startup, so the first visits do not reload.
+  optimizeDeps: { entries: ['app/**/*.{ts,tsx}'] },
   plugins: [
     cloudflare({
       ...(statePath !== undefined && { persistState: { path: statePath } }),
