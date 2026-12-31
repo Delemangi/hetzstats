@@ -79,6 +79,11 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
   };
 };
 
+const scoreText = (score: null | number) =>
+  score === null
+    ? ''
+    : ` Geekbench 6 multi-core: ${score.toLocaleString('en-GB')} points.`;
+
 const Cpu = ({ loaderData }: Route.ComponentProps) => {
   const { guide, name, now, onOffer, others, slug, stats, summary } =
     loaderData;
@@ -125,7 +130,7 @@ const Cpu = ({ loaderData }: Route.ComponentProps) => {
       >
         {spec === null
           ? 'A CPU in the Hetzner server auction.'
-          : `${spec.cores} cores and ${spec.threads} threads, released in ${spec.year}.`}
+          : `${spec.cores} cores and ${spec.threads} threads, released in ${spec.year}.${scoreText(spec.score)}`}
       </PageHeader>
 
       {guide.length > 0 && (

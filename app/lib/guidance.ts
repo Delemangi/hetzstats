@@ -5,6 +5,9 @@ import { summarize } from './statistics.ts';
 
 export type Guidance = {
   basis: string;
+  // Set when the price is compared with this many days of the same
+  // configuration, instead of with similar servers.
+  days: null | number;
   // Percent above or below the usual (median) price; negative is cheaper.
   difference: number;
   exits: ExitPattern | null;
@@ -140,6 +143,58 @@ const exitPattern = (
   };
 };
 
+export type DailyLow = { day: number; lowest: number };
+
+// A week of days says more than a handful of similar servers.
+const MIN_DAYS = 7;
+const DAY = 86_400;
+const BUCKET_DAYS = 3;
+const BUCKETS = 30;
+
+// Compares a price with what the same configuration cost at least on each
+// day it was on offer.
+export const guideFromDays = (
+  price: number,
+  lows: DailyLow[],
+  similar: Guidance | null,
+): Guidance | null => {
+  if (lows.length < MIN_DAYS) {
+    return similar;
+  }
+
+  const summary = summarize(lows.map(({ lowest }) => lowest));
+
+  return {
+    basis: 'the same configuration',
+    days: lows.length,
+    difference: (price / summary.median - 1) * 100,
+    exits: similar?.exits ?? null,
+    isFromExits: false,
+    isSameCpu: true,
+    summary,
+    verdict: judge(price, summary),
+  };
+};
+
+// Ninety days as thirty points for a small chart, ending at today's price.
+export const toTrend = (lows: DailyLow[], price: number, now: number) => {
+  const today = Math.floor(now / DAY);
+  const buckets = new Map<number, number>();
+
+  for (const { day, lowest } of lows) {
+    const index = BUCKETS - 1 - Math.floor((today - day / DAY) / BUCKET_DAYS);
+
+    buckets.set(index, Math.min(buckets.get(index) ?? Infinity, lowest));
+  }
+
+  buckets.set(BUCKETS - 1, price);
+
+  return Array.from(
+    { length: BUCKETS },
+    (_, index) => buckets.get(index) ?? null,
+  );
+};
+
 // Compares a server with similar ones from the last 90 days. The price at
 // which servers left is the best sign of what people pay, so those are used
 // alone once there are enough of them.
@@ -162,6 +217,7 @@ export const guide = (
 
       return {
         basis: tier.describe(server),
+        days: null,
         difference: (server.price / summary.median - 1) * 100,
         exits: exitPattern(peers, trackingSince),
         isFromExits,

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import type { MarketServer } from '../../app/lib/guidance.ts';
 
-import { goodPrice, guide, judge } from '../../app/lib/guidance.ts';
+import {
+  goodPrice,
+  guide,
+  guideFromDays,
+  judge,
+  toTrend,
+} from '../../app/lib/guidance.ts';
 import { summarize } from '../../app/lib/statistics.ts';
 import { buildPriceGuide } from '../../workers/queries/price-guide.ts';
 
@@ -122,5 +128,31 @@ describe('buildPriceGuide', () => {
     );
 
     expect(rows[0]?.current).toBeNull();
+  });
+});
+
+describe('guideFromDays', () => {
+  const DAY = 86_400;
+  const days = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      day: (1_000 - index) * DAY,
+      lowest: 100 + (index % 3),
+    }));
+
+  it('needs a week of days, and falls back to similar servers', () => {
+    expect(guideFromDays(90, days(6), null)).toBeNull();
+    expect(guideFromDays(90, days(7), null)).toMatchObject({
+      days: 7,
+      verdict: 'good',
+    });
+  });
+
+  it('draws ninety days as thirty points that end at the price now', () => {
+    const trend = toTrend(days(10), 95, 1_000 * DAY + 60);
+
+    expect(trend).toHaveLength(30);
+    expect(trend.at(-1)).toBe(95);
+    expect(trend.at(-2)).toBe(100);
+    expect(trend[0]).toBeNull();
   });
 });

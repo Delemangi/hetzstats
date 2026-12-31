@@ -9,6 +9,7 @@ import type {
 
 import { chunkRows, runBatch } from '../db/client.ts';
 import {
+  auctionDaily,
   auctionPrices,
   auctionServers,
   auctionStats,
@@ -18,7 +19,7 @@ import {
   taxRates,
 } from '../db/schema.ts';
 import { aggregateAuction } from './auction-stats.ts';
-import { diffAuction } from './diff-auction.ts';
+import { dailyLows, diffAuction } from './diff-auction.ts';
 import { diffOffers } from './diff-offers.ts';
 
 const ID_CHUNK = 90;
@@ -106,6 +107,20 @@ export const storeAuction = async (
     ),
     ...chunkRows(diff.prices).map((rows) =>
       database.insert(auctionPrices).values(rows).onConflictDoNothing(),
+    ),
+    // Written only when a configuration got cheaper or more numerous today.
+    ...chunkRows(dailyLows(polled, now)).map((rows) =>
+      database
+        .insert(auctionDaily)
+        .values(rows)
+        .onConflictDoUpdate({
+          set: {
+            count: sql`max(count, excluded.count)`,
+            lowest: sql`min(lowest, excluded.lowest)`,
+          },
+          setWhere: sql`excluded.lowest < lowest or excluded.count > count`,
+          target: [auctionDaily.configKey, auctionDaily.day],
+        }),
     ),
     ...chunkIds(diff.missing).map((ids) =>
       database

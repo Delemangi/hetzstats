@@ -20,14 +20,26 @@ export const shouldRevalidate = () => false;
 
 const LINKS = [
   ['/auction', 'Auction'],
-  ['/auction/timing', 'When to buy'],
   ['/cloud', 'Cloud'],
   ['/dedicated', 'Dedicated'],
   ['/compare', 'Compare'],
-  ['/prices', 'What to pay'],
-  ['/auction/market', 'Statistics'],
   ['/changes', 'Changes'],
 ] as const;
+
+// Pages about the auction, shown as a second row on each of them.
+const AUCTION = [
+  ['/auction', 'Servers'],
+  ['/auction/timing', 'When to buy'],
+  ['/prices', 'What to pay'],
+  ['/cpus', 'CPUs'],
+  ['/auction/market', 'Statistics'],
+  ['/auction/guide', 'How it works'],
+] as const;
+
+const isAuctionPage = (pathname: string) =>
+  ['/auction', '/prices', '/cpus'].some(
+    (start) => pathname === start || pathname.startsWith(`${start}/`),
+  );
 
 const MORE = [
   ['/extras', 'Extras'],
@@ -186,11 +198,10 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
             ref={navigationRef}
           >
             {LINKS.map(([href, label]) => {
-              // Some pages below the auction have their own link.
               const isActive =
-                pathname === href ||
-                (pathname.startsWith(`${href}/`) &&
-                  LINKS.every(([other]) => other !== pathname));
+                href === '/auction'
+                  ? isAuctionPage(pathname)
+                  : pathname === href || pathname.startsWith(`${href}/`);
 
               return (
                 <NavLink
@@ -206,6 +217,32 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
             })}
           </nav>
         </div>
+        {isAuctionPage(pathname) && (
+          <nav
+            aria-label="Auction"
+            className="border-t border-line"
+          >
+            <div className="mx-auto flex max-w-7xl overflow-x-auto px-1 text-sm [scrollbar-width:none]">
+              {AUCTION.map(([href, label]) => {
+                const isCurrent =
+                  pathname === href ||
+                  (pathname.startsWith(`${href}/`) &&
+                    AUCTION.every(([other]) => other !== pathname));
+
+                return (
+                  <NavLink
+                    className={`whitespace-nowrap px-3 py-2.5 ${isCurrent ? 'font-medium text-link' : 'text-muted hover:text-ink'}`}
+                    end
+                    key={href}
+                    to={href}
+                  >
+                    {label}
+                  </NavLink>
+                );
+              })}
+            </div>
+          </nav>
+        )}
       </header>
       <main
         className="mx-auto max-w-7xl px-4 pb-24"

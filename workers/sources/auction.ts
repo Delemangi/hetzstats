@@ -9,7 +9,7 @@ const URL_AUCTION =
   'https://www.hetzner.com/_resources/app/data/app/live_data_sb.json';
 
 // 'FSN1-DC8' is in 'fsn1'.
-const locationOf = (datacenter: string) => {
+export const locationOf = (datacenter: string) => {
   const dash = datacenter.indexOf('-');
 
   return (dash === -1 ? datacenter : datacenter.slice(0, dash)).toLowerCase();
@@ -49,7 +49,7 @@ export const auctionSchema = z.object({
   ),
 });
 
-const GPU_PREFIX = /^GPU\s*-\s*/u;
+export const GPU_PREFIX = /^GPU\s*-\s*/u;
 const IPV4_FALLBACK = 1.7;
 
 export const parseAuction = (

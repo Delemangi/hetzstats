@@ -8,6 +8,13 @@
       "when": 1798741354548,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798755593268,
+      "tag": "0001_auction_daily",
+      "breakpoints": true
     }
   ]
 }

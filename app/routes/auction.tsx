@@ -10,6 +10,7 @@ import { AuctionTable } from '@/components/auction-table.tsx';
 import { Columns } from '@/components/bars.tsx';
 import { Figures, PageHeader } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
+import { cpuSpec } from '@/data/cpus.ts';
 import {
   matchesFilter,
   readFilter,
@@ -60,6 +61,14 @@ const SORTS: Record<string, [string, (server: JudgedServer) => number]> = {
       const storage = totalStorage(server);
 
       return storage === 0 ? Number.MAX_SAFE_INTEGER : server.price / storage;
+    },
+  ],
+  value: [
+    'Most CPU performance per euro',
+    (server) => {
+      const score = cpuSpec(server.cpuSlug, server.cpuCount)?.score ?? null;
+
+      return score === null ? Number.MAX_SAFE_INTEGER : server.price / score;
     },
   ],
 };

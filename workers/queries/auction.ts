@@ -1,11 +1,12 @@
 import { and, asc, desc, eq, gte } from 'drizzle-orm';
 
-import type { Guidance } from '../../app/lib/guidance.ts';
+import type { DailyLow, Guidance } from '../../app/lib/guidance.ts';
 import type { Database } from '../db/client.ts';
 
-import { guide } from '../../app/lib/guidance.ts';
+import { guide, guideFromDays, toTrend } from '../../app/lib/guidance.ts';
 import { alternativeFinder, isBargain } from '../../app/lib/timing.ts';
 import { auctionPrices, auctionServers, auctionStats } from '../db/schema.ts';
+import { loadConfigLows, loadDailyLows } from './daily.ts';
 import { DAY, loadMarket, loadTrackingStart, onOffer } from './shared.ts';
 
 export type AuctionServer = typeof auctionServers.$inferSelect;
@@ -16,24 +17,33 @@ export type JudgedServer = AuctionServer & {
   isBargain: boolean;
   // Price of the cheapest other server at least as large.
   nextPrice: null | number;
+  // Lowest price of this configuration over 90 days, oldest first.
+  trend: Array<null | number>;
 };
 
 const judgeWith = (
   market: Parameters<typeof guide>[1],
   trackingSince: number,
   now: number,
+  daily: Map<string, DailyLow[]>,
 ) => {
   const alternativeTo = alternativeFinder(market);
 
   return (server: AuctionServer): JudgedServer => {
     const nextPrice = alternativeTo(server, now);
+    const lows = daily.get(server.configKey) ?? [];
 
     return {
       ...server,
-      guidance: guide(server, market, trackingSince),
+      guidance: guideFromDays(
+        server.price,
+        lows,
+        guide(server, market, trackingSince),
+      ),
       isAgeKnown: server.firstSeen > trackingSince,
       isBargain: isBargain(server.price, nextPrice),
       nextPrice,
+      trend: toTrend(lows, server.price, now),
     };
   };
 };
@@ -42,7 +52,7 @@ export const loadAuction = async (
   database: Database,
   now: number,
 ): Promise<JudgedServer[]> => {
-  const [servers, market, trackingSince] = await Promise.all([
+  const [servers, market, trackingSince, daily] = await Promise.all([
     database
       .select()
       .from(auctionServers)
@@ -50,9 +60,10 @@ export const loadAuction = async (
       .orderBy(asc(auctionServers.price), asc(auctionServers.id)),
     loadMarket(database, now),
     loadTrackingStart(database, now),
+    loadDailyLows(database, now),
   ]);
 
-  return servers.map(judgeWith(market, trackingSince, now));
+  return servers.map(judgeWith(market, trackingSince, now, daily));
 };
 
 export const loadAuctionServer = async (
@@ -78,14 +89,21 @@ export const loadAuctionServer = async (
     return null;
   }
 
-  const [market, trackingSince] = await Promise.all([
+  const [market, trackingSince, lows] = await Promise.all([
     loadMarket(database, now),
     loadTrackingStart(database, now),
+    loadConfigLows(database, server.configKey, now),
   ]);
 
   return {
+    lows,
     prices,
-    server: judgeWith(market, trackingSince, server.leftAt ?? now)(server),
+    server: judgeWith(
+      market,
+      trackingSince,
+      server.leftAt ?? now,
+      new Map([[server.configKey, lows]]),
+    )(server),
     similar: all
       .filter(
         (other) =>
@@ -94,6 +112,7 @@ export const loadAuctionServer = async (
             (other.ramGb >= server.ramGb && other.price <= server.price)),
       )
       .slice(0, 6),
+    since: trackingSince,
   };
 };
 

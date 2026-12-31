@@ -112,6 +112,18 @@ export const auctionPrices = sqliteTable(
   (table) => [primaryKey({ columns: [table.serverId, table.at] })],
 );
 
+// The lowest price of each configuration on each day (UTC).
+export const auctionDaily = sqliteTable(
+  'auction_daily',
+  {
+    configKey: text('config_key').notNull(),
+    count: integer('count').notNull(),
+    day: integer('day').notNull(),
+    lowest: real('lowest').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.configKey, table.day] })],
+);
+
 // Hourly market aggregates, one row per slice such as `cpu` / `amd-epyc-7502p`.
 export const auctionStats = sqliteTable(
   'auction_stats',

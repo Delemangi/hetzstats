@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { Link } from 'react-router';
 
 import type { JudgedServer } from '~/queries/auction.ts';
@@ -50,6 +52,93 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
 
 const PERCENT = 100;
 
+const Judgement = ({ server }: { server: JudgedServer }) => {
+  const { guidance } = server;
+  const isGone = server.leftAt !== null;
+
+  return guidance === null ? (
+    <>
+      <h2 className="text-xl">Too few similar servers to compare</h2>
+      <p className="mt-2 text-muted">
+        A price is only judged against at least six similar servers seen in the
+        last 90 days.
+      </p>
+    </>
+  ) : (
+    <>
+      <h2 className="text-xl">
+        <VerdictLabel verdict={guidance.verdict} />
+      </h2>
+      <p className="mt-1 max-w-prose">
+        {guidance.days === null ? (
+          <>
+            Compared with {guidance.summary.count} servers with {guidance.basis}
+            ,{' '}
+            {guidance.isFromExits
+              ? 'using the last price before each left the auction.'
+              : 'using asking prices, because few have left the auction since recording began.'}
+          </>
+        ) : (
+          `Compared with the lowest price of this exact configuration on each of the ${guidance.days} days it was on offer in the last 90.`
+        )}
+      </p>
+      <PriceRange
+        ipv4={server.ipv4Price}
+        price={server.price}
+        summary={guidance.summary}
+      />
+      {guidance.exits !== null && !isGone && (
+        <p className="mt-4 max-w-prose">
+          Wait or buy? Half of the servers like this were gone within{' '}
+          {formatDuration(guidance.exits.medianHours * 3_600)}
+          {guidance.exits.medianDrops < 1
+            ? ', before their price dropped at all.'
+            : `, after ${Math.round(guidance.exits.medianDrops)} price drops and ${formatPercent(guidance.exits.medianDiscount * PERCENT, 1)} below their first price.`}
+        </p>
+      )}
+    </>
+  );
+};
+
+const ConfigHistory = ({
+  ipv4,
+  lows,
+  now,
+}: {
+  ipv4: number;
+  lows: Array<{ day: number; lowest: number }>;
+  now: number;
+}) => {
+  const toShown = usePrice();
+
+  return lows.length < 2 ? null : (
+    <Section
+      intro="The lowest price of the day for a server with this CPU, memory and drives."
+      title="This configuration over 90 days"
+    >
+      <div className="panel">
+        <StepChart
+          format={formatPrice}
+          from={lows[0]?.day ?? now}
+          isStepped={false}
+          series={[
+            {
+              color: 1,
+              label: 'Lowest price of the day',
+              points: lows.map(({ day, lowest }) => ({
+                at: day,
+                value: toShown(lowest, ipv4),
+              })),
+            },
+          ]}
+          title="Lowest price of this configuration per day"
+          to={now}
+        />
+      </div>
+    </Section>
+  );
+};
+
 const BargainNote = ({ server }: { server: JudgedServer }) =>
   !server.isBargain || server.nextPrice === null ? null : (
     <p className="mb-5 max-w-prose border-b border-line pb-5">
@@ -73,8 +162,7 @@ const BargainNote = ({ server }: { server: JudgedServer }) =>
   );
 
 const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
-  const { now, prices, server, similar } = loaderData;
-  const { guidance } = server;
+  const { lows, now, prices, server, similar } = loaderData;
   const toShown = usePrice();
   const isGone = server.leftAt !== null;
   const end = server.leftAt ?? now;
@@ -130,46 +218,17 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
 
         <div className="panel">
           <BargainNote server={server} />
-          {guidance === null ? (
-            <>
-              <h2 className="text-xl">Too few similar servers to compare</h2>
-              <p className="mt-2 text-muted">
-                A price is only judged against at least six similar servers seen
-                in the last 90 days.
-              </p>
-            </>
-          ) : (
-            <>
-              <h2 className="text-xl">
-                <VerdictLabel verdict={guidance.verdict} />
-              </h2>
-              <p className="mt-1 max-w-prose">
-                Compared with {guidance.summary.count} servers with{' '}
-                {guidance.basis},{' '}
-                {guidance.isFromExits
-                  ? 'using the last price before each left the auction.'
-                  : 'using asking prices, because few have left the auction since recording began.'}
-              </p>
-              <PriceRange
-                ipv4={server.ipv4Price}
-                price={server.price}
-                summary={guidance.summary}
-              />
-              {guidance.exits !== null && !isGone && (
-                <p className="mt-4 max-w-prose">
-                  Wait or buy? Half of the servers like this were gone within{' '}
-                  {formatDuration(guidance.exits.medianHours * 3_600)}, after{' '}
-                  {Math.round(guidance.exits.medianDrops)} price drops and{' '}
-                  {formatPercent(guidance.exits.medianDiscount * PERCENT, 1)}{' '}
-                  below their first price.
-                </p>
-              )}
-            </>
-          )}
+          <Judgement server={server} />
         </div>
       </div>
 
-      <Section title="Price history">
+      <ConfigHistory
+        ipv4={server.ipv4Price}
+        lows={lows}
+        now={now}
+      />
+
+      <Section title="This server's price">
         <div className="panel">
           {prices.length < 2 && end - server.firstSeen < DAY ? (
             <p className="text-muted">
@@ -213,6 +272,20 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
               'Cores and threads',
               cpu === null ? 'Not known' : `${cpu.cores} / ${cpu.threads}`,
             ],
+            ...(cpu === null || cpu.score === null
+              ? []
+              : [
+                  [
+                    'Geekbench 6 multi-core',
+                    <Link
+                      className="text-link"
+                      key="score"
+                      to="/cpus"
+                    >
+                      {cpu.score.toLocaleString('en-GB')} points
+                    </Link>,
+                  ] as [string, ReactNode],
+                ]),
             ['RAM', `${server.ramGb} GB${server.ecc === 1 ? ' ECC' : ''}`],
             ['Storage', drivesOf(server)],
             ...(server.gpu === null

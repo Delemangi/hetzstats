@@ -25,7 +25,7 @@ export const configKey = (listing: AuctionListing) =>
     ...(listing.gpu === null ? [] : [slugify(listing.gpu)]),
   ].join('_');
 
-const toRow = (
+export const toRow = (
   listing: AuctionListing,
   old: AuctionRow | undefined,
   now: number,
@@ -51,6 +51,17 @@ const toRow = (
     sataGb: sum(listing.sata),
   };
 };
+
+const DAY = 86_400;
+
+// What each configuration costs at least today, and how many there are.
+export const dailyLows = (polled: AuctionListing[], now: number) =>
+  [...Map.groupBy(polled, configKey)].map(([key, group]) => ({
+    configKey: key,
+    count: group.length,
+    day: now - (now % DAY),
+    lowest: Math.min(...group.map(({ price }) => price)),
+  }));
 
 const COMPARED: Array<keyof AuctionRow> = [
   'price',

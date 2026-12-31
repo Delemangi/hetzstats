@@ -11,6 +11,7 @@ import { useStars } from '@/lib/stars.ts';
 import { Age } from './age.tsx';
 import { Price, VerdictLabel } from './price.tsx';
 import { RangeBar } from './range-bar.tsx';
+import { Sparkline } from './sparkline.tsx';
 
 const GB_PER_TB = 1_000;
 const AT_MEDIAN = 0.5;
@@ -75,11 +76,18 @@ const Judgement = ({ server }: { server: JudgedServer }) => {
     <span className="text-sm text-muted">Too few to compare</span>
   ) : (
     <>
-      <RangeBar
-        price={server.price}
-        summary={guidance.summary}
-        verdict={guidance.verdict}
-      />
+      {guidance.days === null ? (
+        <RangeBar
+          price={server.price}
+          summary={guidance.summary}
+          verdict={guidance.verdict}
+        />
+      ) : (
+        <Sparkline
+          tone={guidance.verdict}
+          values={server.trend}
+        />
+      )}
       <span className="block whitespace-nowrap text-sm">
         <VerdictLabel verdict={guidance.verdict} />
         <span className="text-muted">

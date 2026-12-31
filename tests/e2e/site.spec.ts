@@ -10,6 +10,8 @@ const PAGES = [
   '/auction',
   '/auction/market',
   '/auction/timing',
+  '/auction/guide',
+  '/cpus',
   '/auction/1000',
   '/cpus/intel-core-i7-8700',
   '/cloud',
@@ -123,10 +125,10 @@ test('auction filters narrow the list and stay in the address', async ({
   await expect(rows).toHaveCount(9);
 });
 
-test('a server is judged against similar ones', async ({ page }) => {
+test('a server is judged against its last 90 days', async ({ page }) => {
   await open(page, '/auction/1000');
   await expect(page.getByRole('heading', { name: 'Good price' })).toBeVisible();
-  await expect(page.getByText('Compared with 6 servers')).toBeVisible();
+  await expect(page.getByText('on each of the 30 days')).toBeVisible();
   await open(page, '/auction/2000');
   await expect(
     page.getByRole('heading', { name: 'Too few similar servers to compare' }),

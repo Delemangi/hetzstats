@@ -29,3 +29,7 @@ INSERT INTO auction_servers (id, bandwidth, config_key, cpu, cpu_count, cpu_slug
   (2000, 1000, 'epyc', 'AMD EPYC 7502P', 1, 'amd-epyc-7502p', 'HEL1-DC2', 1, 500, unixepoch() - 864000, 1, '[]', 0, 0, 1.7, 'hel1', NULL, '[1920]', 1920, 500, unixepoch() - 864000, 560, 256, '[]', 0, 0);
 INSERT INTO auction_prices (server_id, at, price) SELECT id, first_seen, first_price FROM auction_servers;
 INSERT INTO auction_prices (server_id, at, price) SELECT id, price_since, price FROM auction_servers WHERE id < 2000;
+-- Thirty days of daily lows for the seven alike servers.
+WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 29)
+INSERT INTO auction_daily (config_key, day, lowest, count)
+SELECT 'same', (unixepoch() / 86400 - i) * 86400, 110 + (i % 5) * 4, 7 FROM n;
