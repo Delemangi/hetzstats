@@ -147,7 +147,7 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
 
       <div className="mb-5 grid grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-7">
         <label className="flex flex-col gap-1 text-sm">
-          CPU
+          <span>CPU</span>
           <input
             className="field text-base"
             onChange={(event) => {
@@ -195,7 +195,7 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
           value={params.get('location') ?? ''}
         />
         <label className="flex flex-col gap-1 text-sm">
-          Net price up to
+          <span>Net price up to</span>
           <input
             className="field text-base"
             min="0"
@@ -208,7 +208,7 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          Sort
+          <span>Sort</span>
           <select
             className="field text-base"
             onChange={(event) => {

@@ -90,45 +90,46 @@
   padding-inline: 0.6rem;
 }
 
-@utility text-link {
-  color: var(--link);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+@layer components {
+  .text-link {
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
 
-  &:hover {
+  .text-link:hover {
     text-decoration-thickness: 2px;
   }
-}
 
-/* Wide tables scroll inside their own box, never the page. */
-@utility table-scroll {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  overflow-x: auto;
-  position: relative;
+  /* Wide tables scroll inside their own box, never the page. */
+  .table-scroll {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow-x: auto;
+    position: relative;
+  }
 
-  & table {
+  .table-scroll table {
     border-collapse: collapse;
     width: 100%;
   }
 
-  & th,
-  & td {
+  .table-scroll :is(th, td) {
     padding: 0.55rem 0.8rem;
     text-align: start;
     vertical-align: top;
   }
 
-  & th {
+  .table-scroll th {
     color: var(--muted);
     font-size: 0.85rem;
     font-weight: 500;
     white-space: nowrap;
   }
 
-  & tbody tr {
+  .table-scroll tbody tr {
     border-top: 1px solid var(--line);
   }
 }

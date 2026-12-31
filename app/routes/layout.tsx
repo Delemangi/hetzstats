@@ -38,7 +38,7 @@ const SettingsBar = ({
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
       <label className="flex items-center gap-2">
-        VAT
+        <span>VAT</span>
         <select
           className="field max-w-44"
           onChange={(event) => {
@@ -70,10 +70,10 @@ const SettingsBar = ({
           }}
           type="checkbox"
         />
-        Include IPv4 address
+        <span>Include IPv4 address</span>
       </label>
       <label className="flex items-center gap-2">
-        Theme
+        <span>Theme</span>
         <select
           className="field"
           onChange={(event) => {
@@ -110,7 +110,7 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => (
             src="/icon.svg"
             width="28"
           />
-          Hetzstats
+          <span>Hetzstats</span>
         </NavLink>
         <nav
           aria-label="Main"
