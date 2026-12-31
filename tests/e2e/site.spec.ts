@@ -206,3 +206,16 @@ test('the bargain feed is valid', async ({ request }) => {
   expect(response.status()).toBe(200);
   expect(await response.text()).toContain('<feed');
 });
+
+test('a refresh without a connection keeps the page', async ({
+  context,
+  page,
+}) => {
+  await page.clock.install();
+  await open(page, '/auction');
+  await context.setOffline(true);
+  await page.clock.runFor(61_000);
+  await expect(
+    page.getByRole('heading', { name: 'Server auction' }),
+  ).toBeVisible();
+});

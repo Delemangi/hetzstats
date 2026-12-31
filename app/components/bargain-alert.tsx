@@ -5,6 +5,7 @@ import type { JudgedServer } from '~/queries/auction.ts';
 
 import { formatPrice } from '@/lib/format.ts';
 import { usePrice } from '@/lib/settings.ts';
+import { refreshIfReachable } from '@/lib/use-auto-refresh.ts';
 
 const INTERVAL = 60_000;
 
@@ -61,7 +62,7 @@ export const BargainAlert = ({ servers }: { servers: JudgedServer[] }) => {
 
     const timer = setInterval(() => {
       if (document.visibilityState === 'hidden') {
-        void revalidate();
+        void refreshIfReachable(revalidate);
       }
     }, INTERVAL);
 

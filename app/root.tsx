@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { useEffect } from 'react';
 import {
   isRouteErrorResponse,
   Links,
@@ -52,10 +53,53 @@ export const Layout = ({ children }: { children: ReactNode }) => (
   </html>
 );
 
-const App = () => <Outlet />;
+const RETRIES_KEY = 'hetzstats-retries';
+
+const App = () => {
+  // A page that loads resets the count of automatic reloads.
+  useEffect(() => {
+    sessionStorage.removeItem(RETRIES_KEY);
+  }, []);
+
+  return <Outlet />;
+};
+
+const RETRY_EVERY = 15_000;
+const MOST_RETRIES = 5;
+
+// Most failures are a lost connection or a new version of the site, and a
+// reload cures both. The count stops an endless loop if it does not.
+const useReloadWhenBack = (isActive: boolean) => {
+  useEffect(() => {
+    if (!isActive) {
+      return undefined;
+    }
+
+    const retry = () => {
+      const tries = Number(sessionStorage.getItem(RETRIES_KEY) ?? 0);
+
+      if (!(navigator.onLine && tries < MOST_RETRIES)) {
+        return;
+      }
+
+      sessionStorage.setItem(RETRIES_KEY, String(tries + 1));
+      location.reload();
+    };
+    const timer = setInterval(retry, RETRY_EVERY);
+
+    addEventListener('online', retry);
+
+    return () => {
+      clearInterval(timer);
+      removeEventListener('online', retry);
+    };
+  }, [isActive]);
+};
 
 export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
   const isMissing = isRouteErrorResponse(error) && error.status === 404;
+
+  useReloadWhenBack(!isMissing);
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-20">
@@ -65,7 +109,7 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
       <p className="mt-4 text-muted">
         {isMissing
           ? 'The server or product may never have been recorded here.'
-          : 'The price data could not be read. Reload the page in a minute.'}
+          : 'The price data could not be read. The page tries again by itself.'}
       </p>
       <p className="mt-6">
         <a
