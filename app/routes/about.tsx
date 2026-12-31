@@ -2,7 +2,7 @@ import { PageHeader, Section } from '@/components/page.tsx';
 import { formatDuration } from '@/lib/format.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
 import { sources } from '~/db/schema.ts';
-import { SCHEDULE } from '~/jobs/collect.ts';
+import { SCHEDULE } from '~/jobs/schedule.ts';
 import { currentTime, databaseOf } from '~/queries/shared.ts';
 
 import type { Route } from './+types/about';

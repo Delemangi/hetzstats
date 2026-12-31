@@ -6,7 +6,7 @@ import { fetchAuction } from '../sources/auction.ts';
 import { fetchPricing, fetchServerTypes } from '../sources/cloud.ts';
 import { fetchDedicated } from '../sources/dedicated.ts';
 import { fetchTaxRates } from '../sources/tax.ts';
-import { isPollDue } from './schedule.ts';
+import { isPollDue, SCHEDULE } from './schedule.ts';
 import { pollSource } from './source-health.ts';
 import {
   storeAuction,
@@ -16,15 +16,6 @@ import {
 } from './store.ts';
 
 const MINUTE = 60;
-
-// Minutes between polls.
-export const SCHEDULE: Record<SourceName, number> = {
-  addons: 60,
-  auction: 2,
-  cloud: 1,
-  dedicated: 15,
-  tax: 1_440,
-};
 
 const ARCHIVE_EVERY = 60;
 
