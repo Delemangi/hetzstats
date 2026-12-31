@@ -1,3 +1,4 @@
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
 
 import type { JudgedServer } from '~/queries/auction.ts';
@@ -99,11 +100,16 @@ const Judgement = ({ server }: { server: JudgedServer }) => {
 };
 
 const ServerRow = ({
+  alike,
+  isAlike = false,
   isStarred,
   now,
   onToggle,
   server,
 }: {
+  // Shown on the first of several identical servers.
+  alike?: { count: number; isOpen: boolean; onToggle: () => void };
+  isAlike?: boolean;
   isStarred: boolean;
   now: number;
   onToggle: () => void;
@@ -114,7 +120,7 @@ const ServerRow = ({
   const { guidance } = server;
 
   return (
-    <tr>
+    <tr className={isAlike ? '[&>*]:bg-band' : ''}>
       <td className="w-10">
         <StarButton
           isStarred={isStarred}
@@ -140,6 +146,16 @@ const ServerRow = ({
         <span className="narrow block text-sm md:hidden">
           {server.ramGb} GB{server.ecc === 1 && ' ECC'}, {drivesOf(server)}
         </span>
+        {alike !== undefined && (
+          <button
+            aria-expanded={alike.isOpen}
+            className="text-link mt-1 block text-sm"
+            onClick={alike.onToggle}
+            type="button"
+          >
+            {alike.isOpen ? 'Hide the others' : `${alike.count} more like this`}
+          </button>
+        )}
         <span className="narrow block text-sm md:hidden">
           {server.isBargain ? (
             <span className="font-medium text-cheaper">Bargain</span>
@@ -209,13 +225,17 @@ const ServerRow = ({
 };
 
 export const AuctionTable = ({
+  alike,
   now,
   servers,
 }: {
+  // The other servers with the same hardware, by configuration.
+  alike?: Map<string, JudgedServer[]>;
   now: number;
   servers: JudgedServer[];
 }) => {
   const { stars, toggle } = useStars();
+  const [open, setOpen] = useState(() => new Set<string>());
 
   return (
     <div className="table-scroll">
@@ -259,17 +279,51 @@ export const AuctionTable = ({
           </tr>
         </thead>
         <tbody>
-          {servers.map((server) => (
-            <ServerRow
-              isStarred={stars.has(server.id)}
-              key={server.id}
-              now={now}
-              onToggle={() => {
-                toggle(server.id);
-              }}
-              server={server}
-            />
-          ))}
+          {servers.map((server) => {
+            const others = alike?.get(server.configKey) ?? [];
+            const isOpen = open.has(server.configKey);
+
+            return (
+              <Fragment key={server.id}>
+                <ServerRow
+                  alike={
+                    others.length === 0
+                      ? undefined
+                      : {
+                          count: others.length,
+                          isOpen,
+                          onToggle: () => {
+                            setOpen(
+                              open.symmetricDifference(
+                                new Set([server.configKey]),
+                              ),
+                            );
+                          },
+                        }
+                  }
+                  isStarred={stars.has(server.id)}
+                  now={now}
+                  onToggle={() => {
+                    toggle(server.id);
+                  }}
+                  server={server}
+                />
+                {isOpen &&
+                  others.map((other) => (
+                    <ServerRow
+                      isAlike
+                      isStarred={stars.has(other.id)}
+                      key={other.id}
+                      now={now}
+                      onToggle={() => {
+                        toggle(other.id);
+                      }}
+                      server={other}
+                    />
+                  ))}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>

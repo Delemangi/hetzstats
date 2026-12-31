@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
+
 import { Link } from 'react-router';
 
 import type { RentalOption } from '@/lib/cost.ts';
-import type { MemoryTier } from '@/lib/market.ts';
+import type { Kind, MemoryTier } from '@/lib/market.ts';
 
 import { formatGb } from '@/lib/format.ts';
 import { kindColor, KINDS } from '@/lib/market.ts';
@@ -37,20 +39,32 @@ const Cell = ({
     </Link>
   );
 
-// Which kind of server is cheapest for a given amount of memory.
-export const MemoryTiers = ({
+type Row = {
+  best: Partial<Record<RentalOption['kind'], RentalOption>>;
+  key: string;
+  label: ReactNode;
+  winner: null | RentalOption['kind'];
+};
+
+// The cheapest server of each kind, one row per need.
+export const KindTable = ({
+  heading,
+  kinds = KINDS,
   months,
-  tiers,
+  rows,
 }: {
+  heading: string;
+  // Left to right. The first stays in view on a phone.
+  kinds?: Kind[];
   months: number;
-  tiers: MemoryTier[];
+  rows: Row[];
 }) => (
   <div className="table-scroll">
     <table className="min-w-2xl">
       <thead>
         <tr>
-          <th scope="col">Memory</th>
-          {KINDS.map((kind) => (
+          <th scope="col">{heading}</th>
+          {kinds.map((kind) => (
             <th
               key={kind}
               scope="col"
@@ -67,16 +81,15 @@ export const MemoryTiers = ({
         </tr>
       </thead>
       <tbody>
-        {tiers.map(({ best, ramGb, winner }) => (
-          <tr key={ramGb}>
+        {rows.map(({ best, key, label, winner }) => (
+          <tr key={key}>
             <th
               className="whitespace-nowrap"
               scope="row"
             >
-              <strong className="narrow text-lg">{formatGb(ramGb)}</strong>{' '}
-              <span className="text-muted">or more</span>
+              {label}
             </th>
-            {KINDS.map((kind) => (
+            {kinds.map((kind) => (
               <td key={kind}>
                 <Cell
                   isWinner={winner === kind}
@@ -90,4 +103,29 @@ export const MemoryTiers = ({
       </tbody>
     </table>
   </div>
+);
+
+// Which kind of server is cheapest for a given amount of memory.
+export const MemoryTiers = ({
+  months,
+  tiers,
+}: {
+  months: number;
+  tiers: MemoryTier[];
+}) => (
+  <KindTable
+    heading="Memory"
+    months={months}
+    rows={tiers.map(({ best, ramGb, winner }) => ({
+      best,
+      key: String(ramGb),
+      label: (
+        <>
+          <strong className="narrow text-lg">{formatGb(ramGb)}</strong>{' '}
+          <span className="text-muted">or more</span>
+        </>
+      ),
+      winner,
+    }))}
+  />
 );

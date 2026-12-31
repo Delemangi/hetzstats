@@ -29,6 +29,7 @@ const LINKS = [
 // Pages about the auction, shown as a second row on each of them.
 const AUCTION = [
   ['/auction', 'Servers'],
+  ['/auction/worth', 'Is it worth it?'],
   ['/auction/timing', 'When to buy'],
   ['/prices', 'What to pay'],
   ['/cpus', 'CPUs'],

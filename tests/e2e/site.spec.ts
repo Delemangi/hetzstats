@@ -4,12 +4,14 @@ import { expect, test } from '@playwright/test';
 
 const SERVER_PAGE = /\/auction\/\d+$/u;
 const RAM_FILTER = /ram=128/u;
+const MORE_ALIKE = /more like this/u;
 const PAGES = [
   '/',
   '/prices',
   '/auction',
   '/auction/market',
   '/auction/timing',
+  '/auction/worth',
   '/auction/guide',
   '/cpus',
   '/auction/1000',
@@ -97,7 +99,7 @@ test('VAT and IPv4 change prices and are remembered', async ({ page }) => {
 test('auction filters narrow the list and stay in the address', async ({
   page,
 }) => {
-  await open(page, '/auction');
+  await open(page, '/auction?group=0');
 
   const rows = page.getByRole('main').getByRole('table').getByRole('row');
 
@@ -218,4 +220,16 @@ test('a refresh without a connection keeps the page', async ({
   await expect(
     page.getByRole('heading', { name: 'Server auction' }),
   ).toBeVisible();
+});
+
+test('identical servers are grouped and can be shown', async ({ page }) => {
+  await open(page, '/auction?group=0');
+
+  const rows = page.locator('tbody tr');
+  const all = await rows.count();
+
+  await page.getByText('Group identical').click();
+  await expect(rows).not.toHaveCount(all);
+  await page.getByRole('button', { name: MORE_ALIKE }).first().click();
+  await expect(rows).toHaveCount(all);
 });

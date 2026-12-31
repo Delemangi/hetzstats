@@ -108,9 +108,20 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
     )
     .toSorted((a, b) => sortBy(a) - sortBy(b));
   const summary = summarize(shown.map(({ price }) => price));
+  const isGrouped = params.get('group') !== '0';
+  // Sorted already, so the first of each configuration is its best.
+  const groups = Map.groupBy(shown, ({ configKey }) => configKey);
+  const leaders = shown.filter(
+    (server) => groups.get(server.configKey)?.[0] === server,
+  );
+  const alike = new Map(
+    [...groups].map(([key, group]) => [key, group.slice(1)]),
+  );
   const onOffer = new Set(servers.map(({ id }) => id));
   const gone = [...stars.difference(onOffer)];
-  const isFiltered = params.keys().some((key) => key !== 'sort');
+  const isFiltered = params
+    .keys()
+    .some((key) => key !== 'sort' && key !== 'group');
 
   const setParam = (name: string, value: string) => {
     setParams(
@@ -128,12 +139,14 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
   };
 
   const clear = () => {
-    setParams({}, { preventScrollReset: true });
+    // How the list is laid out is not a filter.
+    setParams(isGrouped ? {} : { group: '0' }, { preventScrollReset: true });
   };
 
   const feed = new URLSearchParams(params);
 
   feed.delete('sort');
+  feed.delete('group');
   feed.delete('starred');
   feed.set('type', 'auction');
 
@@ -271,6 +284,20 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
                 ))}
               </select>
             </label>
+            <label className="chip text-sm">
+              <input
+                checked={isGrouped}
+                className="sr-only"
+                onChange={() => {
+                  setParam('group', isGrouped ? '0' : '');
+                }}
+                type="checkbox"
+              />
+              Group identical
+              {isGrouped && (
+                <span className="opacity-60">{leaders.length}</span>
+              )}
+            </label>
             {isFiltered && (
               <button
                 className="text-link"
@@ -313,8 +340,9 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
 
           {shown.length > 0 ? (
             <AuctionTable
+              alike={isGrouped ? alike : undefined}
               now={now}
-              servers={shown}
+              servers={isGrouped ? leaders : shown}
             />
           ) : (
             <p className="panel">

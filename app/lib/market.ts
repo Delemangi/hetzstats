@@ -65,6 +65,33 @@ export const cheapestByMemory = (
     return { best, ramGb, winner: ranked[0]?.kind ?? null };
   });
 
+export type NeedTier = {
+  best: Partial<Record<Kind, RentalOption>>;
+  label: string;
+  size: Size;
+  winner: Kind | null;
+};
+
+export type Size = Pick<Need, 'cores' | 'disk' | 'ram'>;
+
+// The cheapest server of each kind for a list of common needs.
+export const cheapestByNeed = (
+  options: RentalOption[],
+  needs: Array<[label: string, size: Size]>,
+  months: number,
+  hasIpv4: boolean,
+): NeedTier[] =>
+  needs.map(([label, size]) => {
+    const ranked = rankByCost(options, { ...size, months }, hasIpv4);
+    const best: NeedTier['best'] = {};
+
+    for (const option of ranked) {
+      best[option.kind] ??= option;
+    }
+
+    return { best, label, size, winner: ranked[0]?.kind ?? null };
+  });
+
 const STEPS_PER_DECADE = [1, 1.5, 2, 3, 5, 7];
 
 // Counts per price band. Bands widen with the price, as prices do.

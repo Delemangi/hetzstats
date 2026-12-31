@@ -5,6 +5,7 @@ import type { RentalOption } from '../../app/lib/cost.ts';
 import {
   alternativesTo,
   cheapestByMemory,
+  cheapestByNeed,
   dropsPerHour,
   priceBands,
   rankByCost,
@@ -71,6 +72,23 @@ describe('cheapestByMemory', () => {
     expect(tier?.winner).toBe('Dedicated');
     expect(tier?.best.Auction?.id).toBe('c');
     expect(empty).toEqual({ best: {}, ramGb: 128, winner: null });
+  });
+});
+
+describe('cheapestByNeed', () => {
+  it('names the winner for each need, or nobody', () => {
+    const [small, huge] = cheapestByNeed(
+      [auction, cheapWithSetup],
+      [
+        ['Small', { cores: 4, disk: 0, ram: 16 }],
+        ['Huge', { cores: 0, disk: 50_000, ram: 0 }],
+      ],
+      1,
+      false,
+    );
+
+    expect(small).toMatchObject({ label: 'Small', winner: 'Auction' });
+    expect(huge).toMatchObject({ best: {}, winner: null });
   });
 });
 
