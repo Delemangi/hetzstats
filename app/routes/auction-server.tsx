@@ -1,0 +1,200 @@
+import { AuctionTable } from '@/components/auction-table.tsx';
+import { Facts, PageHeader, Section } from '@/components/page.tsx';
+import { PriceRange } from '@/components/price-range.tsx';
+import { Price, PriceFigure, VerdictLabel } from '@/components/price.tsx';
+import { StepChart } from '@/components/step-chart.tsx';
+import { cpuSpec } from '@/data/cpus.ts';
+import { cityOf } from '@/data/locations.ts';
+import { drivesOf } from '@/lib/drives.ts';
+import {
+  formatDateTime,
+  formatDuration,
+  formatPercent,
+  formatPrice,
+} from '@/lib/format.ts';
+import { pageMeta } from '@/lib/page-meta.ts';
+import { usePrice } from '@/lib/settings.ts';
+import { loadAuctionServer } from '~/queries/auction.ts';
+import { currentTime, databaseOf } from '~/queries/shared.ts';
+
+import type { Route } from './+types/auction-server';
+
+export const meta: Route.MetaFunction = ({ loaderData }) => {
+  const server = (loaderData as typeof loaderData | undefined)?.server;
+
+  return server === undefined
+    ? []
+    : pageMeta(
+        `${server.cpu}, ${server.ramGb} GB RAM: Hetzner auction server ${server.id}`,
+        `Price history of Hetzner auction server ${server.id} and whether it is a good price.`,
+      );
+};
+
+export const loader = async ({ context, params }: Route.LoaderArgs) => {
+  const now = currentTime();
+  const id = Number(params.id);
+  const data = Number.isSafeInteger(id)
+    ? await loadAuctionServer(databaseOf(context), id, now)
+    : null;
+
+  if (data === null) {
+    throw new Response(null, { status: 404 });
+  }
+
+  return { ...data, now };
+};
+
+const PERCENT = 100;
+
+const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
+  const { now, prices, server, similar } = loaderData;
+  const { guidance } = server;
+  const toShown = usePrice();
+  const isGone = server.leftAt !== null;
+  const end = server.leftAt ?? now;
+  const cpu = cpuSpec(server.cpuSlug, server.cpuCount);
+
+  return (
+    <>
+      <PageHeader title={`${server.cpu}, ${server.ramGb} GB RAM`}>
+        {isGone
+          ? `Left the auction ${formatDateTime(end)}, after ${formatDuration(end - server.firstSeen)} on record.`
+          : `Auction server ${server.id} in ${cityOf(server.location)}.`}
+      </PageHeader>
+
+      <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+        <div className="self-start rounded-xs bg-tag p-5 text-tag-ink shadow-[0_3px_0_#c99b00]">
+          <p className="font-semibold">
+            {isGone ? 'Last price per month' : 'Price per month'}
+          </p>
+          <p className="mt-3 text-7xl">
+            <PriceFigure
+              ipv4={server.ipv4Price}
+              net={server.price}
+            />
+          </p>
+          <p className="mt-3 text-sm">
+            {server.setup > 0
+              ? `Plus ${formatPrice(server.setup)} setup`
+              : 'No setup fee'}
+            {!isGone &&
+              server.nextDropAt !== null &&
+              (server.nextDropAt > now
+                ? `. Next drop in ${formatDuration(server.nextDropAt - now)}`
+                : '. Price drop due now')}
+          </p>
+          {!isGone && (
+            <p className="mt-4">
+              <a
+                className="font-semibold underline underline-offset-3"
+                href="https://www.hetzner.com/sb/"
+              >
+                Order on hetzner.com
+              </a>
+            </p>
+          )}
+        </div>
+
+        <div className="rounded-md border border-line bg-surface p-5">
+          {guidance === null ? (
+            <>
+              <h2 className="text-xl">Too few similar servers to compare</h2>
+              <p className="mt-2 text-muted">
+                A price is only judged against at least six similar servers seen
+                in the last 90 days.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-xl">
+                <VerdictLabel verdict={guidance.verdict} />
+              </h2>
+              <p className="mt-1 max-w-prose">
+                Compared with {guidance.summary.count} servers with{' '}
+                {guidance.basis},{' '}
+                {guidance.isFromExits
+                  ? 'using the last price before each left the auction.'
+                  : 'using asking prices, because few have left the auction since recording began.'}
+              </p>
+              <PriceRange
+                ipv4={server.ipv4Price}
+                price={server.price}
+                summary={guidance.summary}
+              />
+              {guidance.exits !== null && !isGone && (
+                <p className="mt-4 max-w-prose">
+                  Wait or buy? Half of the servers like this were gone within{' '}
+                  {formatDuration(guidance.exits.medianHours * 3_600)}, after{' '}
+                  {Math.round(guidance.exits.medianDrops)} price drops and{' '}
+                  {formatPercent(guidance.exits.medianDiscount * PERCENT, 1)}{' '}
+                  below their first price.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      <Section title="Price history">
+        <div className="rounded-md border border-line bg-surface p-5">
+          <StepChart
+            format={formatPrice}
+            from={server.firstSeen}
+            series={[
+              {
+                color: 1,
+                label: 'per month',
+                points: prices.map(({ at, value }) => ({
+                  at,
+                  value: toShown(value, server.ipv4Price),
+                })),
+              },
+            ]}
+            title={`Price of auction server ${server.id}`}
+            to={end}
+          />
+        </div>
+      </Section>
+
+      <Section title="Hardware">
+        <Facts
+          items={[
+            ['CPU', server.cpu],
+            [
+              'Cores and threads',
+              cpu === null ? 'Not known' : `${cpu.cores} / ${cpu.threads}`,
+            ],
+            ['RAM', `${server.ramGb} GB${server.ecc === 1 ? ' ECC' : ''}`],
+            ['Storage', drivesOf(server)],
+            ...(server.gpu === null
+              ? []
+              : [['GPU', server.gpu] as [string, string]]),
+            ['Datacenter', server.datacenter],
+            ['Network', `${server.bandwidth / 1_000} Gbit/s`],
+            ['Price in dollars', `$${server.priceUsd.toFixed(2)} without VAT`],
+            ['First recorded', formatDateTime(server.firstSeen)],
+            [
+              'First recorded price',
+              <Price
+                ipv4={server.ipv4Price}
+                key="first"
+                net={server.firstPrice}
+              />,
+            ],
+          ]}
+        />
+      </Section>
+
+      {similar.length > 0 && (
+        <Section title="Similar servers on offer">
+          <AuctionTable
+            now={now}
+            servers={similar}
+          />
+        </Section>
+      )}
+    </>
+  );
+};
+
+export default AuctionServer;

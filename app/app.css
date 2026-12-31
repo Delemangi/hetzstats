@@ -1,0 +1,134 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-rail: var(--rail);
+  --color-tag: var(--tag);
+  --color-tag-ink: var(--tag-ink);
+  --color-cheaper: var(--cheaper);
+  --color-dearer: var(--dearer);
+  --color-link: var(--link);
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#edf1f4, #0e1a2b);
+  --surface: light-dark(#ffffff, #15233a);
+  --ink: light-dark(#12263a, #e8eff6);
+  --muted: light-dark(#4d6275, #9db0c4);
+  --line: light-dark(#d3dce4, #2a3c56);
+  --rail: light-dark(#12263a, #3b5173);
+  --tag: #ffd43b;
+  --tag-ink: #12263a;
+  --cheaper: light-dark(#0a6b50, #4cc9a0);
+  --dearer: light-dark(#a53a17, #f2946b);
+  --link: light-dark(#1a57c2, #8db6ff);
+  --series-1: light-dark(#1f6feb, #4c8dff);
+  --series-2: light-dark(#c2410c, #e06a35);
+  --series-3: light-dark(#0f8a6b, #1fa37f);
+  --series-4: light-dark(#8b5cf6, #9a74f0);
+  --series-5: light-dark(#b8860b, #b98a16);
+  --series-6: light-dark(#d6457f, #d9598c);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-stretch: 112%;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+  }
+
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+}
+
+@utility narrow {
+  font-stretch: 84%;
+}
+
+@utility field {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  min-height: 2.5rem;
+  padding-inline: 0.6rem;
+}
+
+@utility text-link {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Wide tables scroll inside their own box, never the page. */
+@utility table-scroll {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-x: auto;
+  position: relative;
+
+  & table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  & th,
+  & td {
+    padding: 0.55rem 0.8rem;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  & th {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  & tbody tr {
+    border-top: 1px solid var(--line);
+  }
+}
