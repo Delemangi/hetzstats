@@ -183,26 +183,32 @@ export type DailyLow = { day: number; lowest: number };
 
 // A week of days says more than a handful of similar servers.
 const MIN_DAYS = 7;
+const RECENT_DAYS = 30;
 const DAY = 86_400;
 const BUCKET_DAYS = 3;
 const BUCKETS = 30;
 
 // Compares a price with what the same configuration cost at least on each
-// day it was on offer.
+// of the last 30 days it was on offer.
 export const guideFromDays = (
   price: number,
   lows: DailyLow[],
   similar: Guidance | null,
 ): Guidance | null => {
-  if (lows.length < MIN_DAYS) {
+  // What it cost lately is what a buyer can get. Over a whole quarter prices
+  // drift, and nearly everything would be above or below usual at once.
+  const newest = Math.max(...lows.map(({ day }) => day));
+  const recent = lows.filter(({ day }) => day > newest - RECENT_DAYS * DAY);
+
+  if (recent.length < MIN_DAYS) {
     return similar;
   }
 
-  const summary = summarize(lows.map(({ lowest }) => lowest));
+  const summary = summarize(recent.map(({ lowest }) => lowest));
 
   return {
     basis: 'the same configuration',
-    days: lows.length,
+    days: recent.length,
     difference: (price / summary.median - 1) * 100,
     exits: similar?.exits ?? null,
     isFromExits: false,

@@ -80,7 +80,7 @@ const Judgement = ({ server }: { server: JudgedServer }) => {
               : 'using asking prices, because few have left the auction since recording began.'}
           </>
         ) : (
-          `Compared with the lowest price of this exact configuration on each of the ${guidance.days} days it was on offer in the last 90.`
+          `Compared with the lowest price of this exact configuration on each of the ${guidance.days} days it was on offer in the last 30.`
         )}
       </p>
       <PriceRange

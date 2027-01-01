@@ -168,6 +168,18 @@ describe('guideFromDays', () => {
     });
   });
 
+  it('judges against the last 30 days only', () => {
+    const old = Array.from({ length: 60 }, (_, index) => ({
+      day: (900 - index) * DAY,
+      lowest: 70,
+    }));
+
+    expect(guideFromDays(101, [...days(30), ...old], null)).toMatchObject({
+      days: 30,
+      verdict: 'usual',
+    });
+  });
+
   it('draws ninety days as thirty points that end at the price now', () => {
     const trend = toTrend(days(10), 95, 1_000 * DAY + 60);
 
