@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 
 import type { Database } from '../db/client.ts';
 import type { JudgedServer } from '../queries/auction.ts';
+import type { PushTarget } from './web-push.ts';
 
 import { cityOf } from '../../app/data/locations.ts';
 import { matchesFilter, readFilter } from '../../app/lib/auction-filter.ts';
@@ -113,6 +114,29 @@ export const sendAlerts = async (
     await database
       .delete(pushAlerts)
       .where(inArray(pushAlerts.endpoint, endpoints));
+  }
+};
+
+// The first message proves an address works before it is kept.
+export const isReached = async (
+  key: string,
+  target: PushTarget,
+  message: PushMessage,
+  now: number,
+) => {
+  try {
+    const sent = await sendPush(key, target, message, now);
+
+    if (!sent.ok) {
+      console.error(`alerts: test answered ${sent.status}`, await sent.text());
+    }
+
+    return sent.ok;
+  } catch (error) {
+    // Keys that are not keys cannot be encrypted for.
+    console.error('alerts: test failed', error);
+
+    return false;
   }
 };
 

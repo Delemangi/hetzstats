@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { canonicalQuery } from '@/lib/auction-filter.ts';
 import { cloudflareContext } from '~/context.ts';
 import { pushAlerts } from '~/db/schema.ts';
-import { removeAlert } from '~/push/alerts.ts';
-import { isPushEndpoint, sendPush, storedKey } from '~/push/web-push.ts';
+import { isReached, removeAlert } from '~/push/alerts.ts';
+import { isPushEndpoint, storedKey } from '~/push/web-push.ts';
 import { currentTime, databaseOf } from '~/queries/shared.ts';
 
 import type { Route } from './+types/push';
@@ -43,30 +43,6 @@ const readBody = async (request: Request): Promise<unknown> => {
   }
 };
 
-// The first message proves the address works before it is kept.
-const isReached = async (
-  key: string,
-  alert: z.infer<typeof Alert>,
-  now: number,
-) => {
-  try {
-    const sent = await sendPush(key, alert, WELCOME, now);
-
-    if (!sent.ok) {
-      const reason = await sent.text();
-
-      console.error(`push: test message answered ${sent.status}`, reason);
-    }
-
-    return sent.ok;
-  } catch (error) {
-    // Keys that are not keys cannot be encrypted for.
-    console.error('push: test message failed', error);
-
-    return false;
-  }
-};
-
 const add = async (
   key: string,
   database: ReturnType<typeof databaseOf>,
@@ -98,7 +74,7 @@ const add = async (
   }
 
   const now = currentTime();
-  const isSent = await isReached(key, alert, now);
+  const isSent = await isReached(key, alert, WELCOME, now);
 
   if (!isSent) {
     return answer({ error: 'The browser did not accept a test message' }, 502);
