@@ -32,7 +32,8 @@ export const describeChange = ({ field, newValue, oldValue }: ChangeEvent) => {
 };
 
 // Stock of a popular type flips every few minutes. A short list keeps only the
-// newest change of each product, field and place, so one type cannot fill it.
+// newest change of each product and field in each place, so one type cannot
+// fill it and no row is contradicted by a newer one.
 export const newestOfEach = <
   Event extends { field: string; locations: string[]; productId: string },
 >(
@@ -40,15 +41,24 @@ export const newestOfEach = <
 ) => {
   const seen = new Set<string>();
 
-  return events.filter(({ field, locations, productId }) => {
-    const key = [productId, field, ...locations].join('|');
+  return events.flatMap((event) => {
+    const keyOf = (location: string) =>
+      [event.productId, event.field, location].join('|');
+    // A change without a place counts as one place.
+    const places = event.locations.length === 0 ? [''] : event.locations;
+    const fresh = places.filter((location) => !seen.has(keyOf(location)));
 
-    if (seen.has(key)) {
-      return false;
+    for (const location of fresh) {
+      seen.add(keyOf(location));
     }
 
-    seen.add(key);
-
-    return true;
+    return fresh.length === 0
+      ? []
+      : {
+          ...event,
+          locations: event.locations.filter((location) =>
+            fresh.includes(location),
+          ),
+        };
   });
 };

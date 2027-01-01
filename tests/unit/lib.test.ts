@@ -154,6 +154,8 @@ describe('atom feed', () => {
   });
 });
 
+const CAX11 = 'cloud:cax11';
+
 const flip = (id: number, productId: string, location: string) => ({
   field: 'available',
   id,
@@ -164,13 +166,25 @@ const flip = (id: number, productId: string, location: string) => ({
 describe('a short list of changes', () => {
   it('keeps only the newest of each product, field and place', () => {
     const kept = newestOfEach([
-      flip(1, 'cloud:cax11', 'fsn1'),
-      flip(2, 'cloud:cax11', 'fsn1'),
-      flip(3, 'cloud:cax11', 'hel1'),
+      flip(1, CAX11, 'fsn1'),
+      flip(2, CAX11, 'fsn1'),
+      flip(3, CAX11, 'hel1'),
       flip(4, 'cloud:cx23', 'fsn1'),
-      flip(5, 'cloud:cax11', 'fsn1'),
+      flip(5, CAX11, 'fsn1'),
     ]);
 
     expect(kept.map(({ id }) => id)).toEqual([1, 3, 4]);
+  });
+
+  it('drops a place that a newer change already covers', () => {
+    const kept = newestOfEach([
+      flip(1, CAX11, 'fsn1'),
+      { ...flip(2, CAX11, 'fsn1'), locations: ['fsn1', 'nbg1'] },
+    ]);
+
+    expect(kept.map(({ locations }) => locations)).toEqual([
+      ['fsn1'],
+      ['nbg1'],
+    ]);
   });
 });
