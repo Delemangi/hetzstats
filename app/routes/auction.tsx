@@ -377,10 +377,22 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
               )}
             </>
           ) : (
-            <p className="panel">
-              No server on offer matches. Clear a filter, or subscribe to the
-              feed to hear when one appears.
-            </p>
+            <div className="panel">
+              <p className="text-lg font-semibold">
+                No server on offer matches right now
+              </p>
+              <p className="mt-1 text-muted">
+                The auction changes by the minute. Loosen a filter, or use the
+                alert and feed links above to hear when one appears.
+              </p>
+              <button
+                className="button mt-4"
+                onClick={clear}
+                type="button"
+              >
+                Show all servers
+              </button>
+            </div>
           )}
         </div>
       </div>

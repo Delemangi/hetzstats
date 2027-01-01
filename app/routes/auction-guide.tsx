@@ -26,7 +26,7 @@ const STEPS: Array<[title: string, text: string]> = [
   ],
   [
     'Order on hetzner.com',
-    'Search the auction there for the server number shown here. We never take orders or payments.',
+    "The order button on each server page opens that exact server in Hetzner's auction. We never take orders or payments.",
   ],
 ];
 

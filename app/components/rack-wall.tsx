@@ -66,7 +66,9 @@ const Readout = ({ now, unit }: { now: number; unit: RackUnit }) => (
     {!unit.isBargain &&
       unit.difference !== null &&
       Math.abs(unit.difference) >= 1 && (
-        <span className={unit.difference < 0 ? 'text-cheaper' : 'text-muted'}>
+        <span
+          className={unit.verdict === 'good' ? 'text-cheaper' : 'text-muted'}
+        >
           {`${Math.abs(unit.difference).toFixed(0)}% ${unit.difference < 0 ? 'below' : 'above'} usual`}
         </span>
       )}

@@ -1,7 +1,7 @@
 import type { MarketServer } from './guidance.ts';
 
 import { cpuSpec } from '../data/cpus.ts';
-import { MIN_PEERS, storageKinds } from './guidance.ts';
+import { guide, MIN_PEERS, storageKinds } from './guidance.ts';
 import { summarize } from './statistics.ts';
 
 const MINUTE = 60;
@@ -301,9 +301,19 @@ export const analyzeTiming = (
     const next =
       server.firstSeen > since ? alternativeTo(server, server.firstSeen) : null;
 
-    if (next !== null) {
-      arrivals.push({ level: levelOf(server.firstPrice, next), next, server });
+    if (next === null) {
+      continue;
     }
+
+    const level = levelOf(server.firstPrice, next);
+    // As in the live list: no bargain when servers like it usually cost
+    // less than its first price.
+    const isDear =
+      level === 'bargain' &&
+      guide({ ...server, price: server.firstPrice }, market, since)?.verdict ===
+        'high';
+
+    arrivals.push({ level: isDear ? 'usual' : level, next, server });
   }
 
   const bargains = arrivals

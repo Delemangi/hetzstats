@@ -45,31 +45,35 @@ const ChipGroup = ({
   label: string;
   onChange: (value: string) => void;
   value: string;
-}) => (
-  <fieldset>
-    <legend className="mb-2 text-sm font-semibold">{label}</legend>
-    <div className="flex flex-wrap gap-1.5">
-      {choices.map(([choice, text]) => {
-        const count = countOf(choice);
-        const isActive = value === choice;
+}) =>
+  // A group with nothing left to choose would be a bare heading.
+  choices.every(
+    ([choice]) => countOf(choice) === 0 && value !== choice,
+  ) ? null : (
+    <fieldset>
+      <legend className="mb-2 text-sm font-semibold">{label}</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {choices.map(([choice, text]) => {
+          const count = countOf(choice);
+          const isActive = value === choice;
 
-        return count === 0 && !isActive ? null : (
-          <button
-            aria-pressed={isActive}
-            className="chip text-sm"
-            key={choice}
-            onClick={() => {
-              onChange(isActive ? '' : choice);
-            }}
-            type="button"
-          >
-            {text} <span className="opacity-60">{count}</span>
-          </button>
-        );
-      })}
-    </div>
-  </fieldset>
-);
+          return count === 0 && !isActive ? null : (
+            <button
+              aria-pressed={isActive}
+              className="chip text-sm"
+              key={choice}
+              onClick={() => {
+                onChange(isActive ? '' : choice);
+              }}
+              type="button"
+            >
+              {text} <span className="opacity-60">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
 
 export const AuctionFilters = ({
   filter,

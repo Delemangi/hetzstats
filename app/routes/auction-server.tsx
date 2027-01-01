@@ -224,10 +224,16 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
             <p className="mt-4">
               <a
                 className="button button-main"
-                href="https://www.hetzner.com/sb/"
+                // Hetzner's own auction page, searched for this server.
+                href={`https://www.hetzner.com/sb/#search=${server.id}`}
+                rel="noopener"
               >
                 Order on hetzner.com
               </a>
+              <span className="mt-2 block text-sm text-muted">
+                Opens this server, number {server.id}, in Hetzner&apos;s
+                auction.
+              </span>
             </p>
           )}
         </div>

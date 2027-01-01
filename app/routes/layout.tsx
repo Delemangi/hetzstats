@@ -22,6 +22,9 @@ export const loader = async ({ context }: Route.LoaderArgs) => ({
 
 export const shouldRevalidate = () => false;
 
+// Hetzner names a few countries only by their code.
+const REGIONS = new Intl.DisplayNames(['en'], { type: 'region' });
+
 const LINKS = [
   ['/auction', 'Auction'],
   ['/cloud', 'Cloud'],
@@ -113,7 +116,7 @@ const SettingsMenu = ({
                   key={code}
                   value={code}
                 >
-                  {`${country} (${rate}%)`}
+                  {`${country === code ? (REGIONS.of(code) ?? country) : country} (${rate}%)`}
                 </option>
               ))}
           </select>
