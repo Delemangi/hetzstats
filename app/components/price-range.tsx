@@ -40,34 +40,26 @@ export const PriceRange = ({
           style={{ left: at(price) }}
         />
       </div>
-      <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-        <div>
-          <dt className="text-muted">Lowest seen</dt>
-          <dd className="font-semibold">
-            <Price
-              ipv4={ipv4}
-              net={summary.min}
-            />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted">Usual price</dt>
-          <dd className="font-semibold">
-            <Price
-              ipv4={ipv4}
-              net={summary.median}
-            />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted">Good below</dt>
-          <dd className="font-semibold">
-            <Price
-              ipv4={ipv4}
-              net={goodPrice(summary)}
-            />
-          </dd>
-        </div>
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
+        {[
+          ['This server', price, 'size-2.5 rounded-full bg-ink'],
+          ['Lowest of the others', summary.min, ''],
+          ['Good below', goodPrice(summary), ''],
+          ['Usual price', summary.median, 'h-3 w-0.5 bg-muted'],
+        ].map(([label, value, mark]) => (
+          <div key={label}>
+            <dt className="flex items-center gap-2 text-muted">
+              {mark !== '' && <span className={`inline-block ${mark}`} />}
+              {label}
+            </dt>
+            <dd className="font-semibold">
+              <Price
+                ipv4={ipv4}
+                net={Number(value)}
+              />
+            </dd>
+          </div>
+        ))}
       </dl>
     </div>
   );

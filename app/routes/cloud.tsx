@@ -6,6 +6,7 @@ import type { Offer, ProductWithOffers } from '~/queries/products.ts';
 
 import { PageHeader } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
+import { StockGrid } from '@/components/stock-grid.tsx';
 import { cityOf, LOCATION_ORDER } from '@/data/locations.ts';
 import { formatDuration, formatGb } from '@/lib/format.ts';
 import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
@@ -231,6 +232,12 @@ const Cloud = ({ loaderData }: Route.ComponentProps) => {
         Every server type in every location, checked once a minute. The cheapest
         location in stock is highlighted.
       </PageHeader>
+      <h2 className="mb-1 mt-12 text-lg">Stock at a glance</h2>
+      <p className="mb-4 text-muted">
+        A lit dot is in stock, a ring is sold out, and nothing means it is not
+        sold there.
+      </p>
+      <StockGrid products={products} />
       <h2 className="mb-4 mt-12 text-lg">Types in stock by location</h2>
       <ul className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
         {LOCATION_ORDER.map((location) => {

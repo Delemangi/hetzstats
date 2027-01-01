@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ShouldRevalidateFunctionArgs } from 'react-router';
 
 import { Link } from 'react-router';
@@ -129,7 +130,7 @@ const SpeedTable = ({ speeds }: { speeds: LevelSpeed[] }) => (
                 key={HORIZONS[index]?.[0]}
               >
                 {share === null ? (
-                  <span className="text-muted">Not yet known</span>
+                  <span className="text-sm text-muted">too early</span>
                 ) : (
                   formatPercent(share * PERCENT)
                 )}
@@ -137,7 +138,7 @@ const SpeedTable = ({ speeds }: { speeds: LevelSpeed[] }) => (
             ))}
             <td className="number">
               {halfLife === null ? (
-                <span className="text-muted">Not yet known</span>
+                <span className="text-sm text-muted">too early</span>
               ) : (
                 formatDuration(halfLife)
               )}
@@ -285,6 +286,29 @@ const waitingText = (
     : `${text} A bargain is typically ${formatPercent(saving * PERCENT)} cheaper than the next comparable server.`;
 };
 
+const AdviceItem = ({
+  children,
+  figure,
+  title,
+}: {
+  children: ReactNode;
+  // The number the advice rests on, when it is known.
+  figure: null | string;
+  title: string;
+}) => (
+  <div className="border-t border-line pt-4">
+    <dt className="text-lg font-semibold">{title}</dt>
+    <dd className="mt-1 text-muted">
+      {figure !== null && (
+        <span className="num mb-1 block text-3xl font-medium text-ink">
+          {figure}
+        </span>
+      )}
+      {children}
+    </dd>
+  </div>
+);
+
 const Advice = ({ timing }: { timing: Omit<Timing, 'bargains'> }) => {
   const toShown = usePrice();
   const halfLife = timing.speeds.find(
@@ -293,35 +317,41 @@ const Advice = ({ timing }: { timing: Omit<Timing, 'bargains'> }) => {
   const best = bestHours(timing.hours);
 
   return (
-    <dl className="grid gap-x-12 gap-y-6 lg:grid-cols-3">
-      <div>
-        <dt className="text-lg font-semibold">If you see a bargain, take it</dt>
-        <dd className="mt-1 text-muted">
-          {typeof halfLife === 'number'
-            ? `Half of them are gone within ${formatDuration(halfLife)}. Waiting for a lower price means losing it.`
-            : 'Too few have been seen to say how long they last.'}
-        </dd>
-      </div>
-      <div>
-        <dt className="text-lg font-semibold">
-          Do not wait for a price to drop
-        </dt>
-        <dd className="mt-1 text-muted">
-          {waitingText(timing, (net) => formatPrice(toShown(net)))}
-        </dd>
-      </div>
-      <div>
-        <dt className="text-lg font-semibold">
-          {best === null
+    <dl className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
+      <AdviceItem
+        figure={typeof halfLife === 'number' ? formatDuration(halfLife) : null}
+        title="If you see a bargain, take it"
+      >
+        {typeof halfLife === 'number'
+          ? 'Half of all bargains are gone within that time. Waiting for a lower price means losing it.'
+          : 'Too few have been seen to say how long they last.'}
+      </AdviceItem>
+      <AdviceItem
+        figure={
+          timing.drop === null
+            ? null
+            : `${formatPrice(toShown(timing.drop.perDay))} a day`
+        }
+        title="Do not wait for a price to drop"
+      >
+        {waitingText(timing, (net) => formatPrice(toShown(net)))}
+      </AdviceItem>
+      <AdviceItem
+        figure={
+          best === null
+            ? null
+            : `${hourText(best.from)} to ${hourText(best.to)}`
+        }
+        title={
+          best === null
             ? 'The best hour is not known yet'
-            : `Look between ${hourText(best.from)} and ${hourText(best.to)}`}
-        </dt>
-        <dd className="mt-1 text-muted">
-          {best === null
-            ? `Comparing hours fairly takes ${DAYS_FOR_HOURS} days of records. There are ${formatDuration(timing.recorded)} so far.`
-            : `${formatPercent(best.share * PERCENT)} of bargains appear in these three hours, German time.`}
-        </dd>
-      </div>
+            : 'The best hours to look'
+        }
+      >
+        {best === null
+          ? `Comparing hours fairly takes ${DAYS_FOR_HOURS} days of records. There are ${formatDuration(timing.recorded)} so far.`
+          : `${formatPercent(best.share * PERCENT)} of bargains appear in these three hours, German time.`}
+      </AdviceItem>
     </dl>
   );
 };

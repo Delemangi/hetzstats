@@ -75,6 +75,8 @@ const SORTS: Record<string, [string, (server: JudgedServer) => number]> = {
   ],
 };
 const DEFAULT_SORT = 'price';
+// Rows shown before asking for more. The whole list is far too long to scan.
+const PAGE = 40;
 
 // Common jobs for a server, as ready-made filters.
 const PRESETS: Array<[string, Record<string, string>]> = [
@@ -90,6 +92,7 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
   const { stars } = useStars();
   const toShown = usePrice();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [paging, setPaging] = useState({ limit: PAGE, query: '' });
 
   useAutoRefresh();
 
@@ -143,6 +146,10 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
     setParams(isGrouped ? {} : { group: '0' }, { preventScrollReset: true });
   };
 
+  const rows = isGrouped ? leaders : shown;
+  // A new search or order starts at the top again.
+  const listKey = params.toString();
+  const limit = paging.query === listKey ? paging.limit : PAGE;
   const alertQuery = canonicalQuery(params);
   const feed = new URLSearchParams(params);
 
@@ -349,11 +356,26 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
           )}
 
           {shown.length > 0 ? (
-            <AuctionTable
-              alike={isGrouped ? alike : undefined}
-              now={now}
-              servers={isGrouped ? leaders : shown}
-            />
+            <>
+              <AuctionTable
+                alike={isGrouped ? alike : undefined}
+                now={now}
+                servers={rows.slice(0, limit)}
+              />
+              {rows.length > limit && (
+                <p className="mt-5 text-center">
+                  <button
+                    className="button"
+                    onClick={() => {
+                      setPaging({ limit: limit + PAGE, query: listKey });
+                    }}
+                    type="button"
+                  >
+                    {`Show ${Math.min(PAGE, rows.length - limit)} more of ${rows.length - limit}`}
+                  </button>
+                </p>
+              )}
+            </>
           ) : (
             <p className="panel">
               No server on offer matches. Clear a filter, or subscribe to the

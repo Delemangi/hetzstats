@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { Fragment } from 'react';
 import { Link } from 'react-router';
 
 import type { RentalOption } from '@/lib/cost.ts';
@@ -59,50 +60,82 @@ export const KindTable = ({
   months: number;
   rows: Row[];
 }) => (
-  <div className="table-scroll">
-    <table className="min-w-2xl">
-      <thead>
-        <tr>
-          <th scope="col">{heading}</th>
-          {kinds.map((kind) => (
-            <th
-              key={kind}
-              scope="col"
-            >
-              <span className="inline-flex items-center gap-2">
-                <span
-                  className="size-2.5 rounded-full"
-                  style={{ background: kindColor(kind) }}
-                />
-                {kind}
-              </span>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(({ best, key, label, winner }) => (
-          <tr key={key}>
-            <th
-              className="whitespace-nowrap"
-              scope="row"
-            >
-              {label}
-            </th>
+  <>
+    <div className="divide-y divide-line border-y border-line md:hidden">
+      {rows.map(({ best, key, label, winner }) => (
+        <section
+          className="py-4"
+          key={key}
+        >
+          <h3 className="text-base">{label}</h3>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2">
             {kinds.map((kind) => (
-              <td key={kind}>
-                <Cell
-                  isWinner={winner === kind}
-                  months={months}
-                  option={best[kind]}
-                />
-              </td>
+              <Fragment key={kind}>
+                <dt className="flex items-center gap-2 pt-1 text-sm text-muted">
+                  <span
+                    className="size-2.5 rounded-full"
+                    style={{ background: kindColor(kind) }}
+                  />
+                  {kind}
+                </dt>
+                <dd>
+                  <Cell
+                    isWinner={winner === kind}
+                    months={months}
+                    option={best[kind]}
+                  />
+                </dd>
+              </Fragment>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+    <div className="table-scroll max-md:hidden">
+      <table className="min-w-2xl">
+        <thead>
+          <tr>
+            <th scope="col">{heading}</th>
+            {kinds.map((kind) => (
+              <th
+                key={kind}
+                scope="col"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className="size-2.5 rounded-full"
+                    style={{ background: kindColor(kind) }}
+                  />
+                  {kind}
+                </span>
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          {rows.map(({ best, key, label, winner }) => (
+            <tr key={key}>
+              <th
+                className="whitespace-nowrap"
+                scope="row"
+              >
+                {label}
+              </th>
+              {kinds.map((kind) => (
+                <td key={kind}>
+                  <Cell
+                    isWinner={winner === kind}
+                    months={months}
+                    option={best[kind]}
+                  />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </>
 );
 
 // Which kind of server is cheapest for a given amount of memory.

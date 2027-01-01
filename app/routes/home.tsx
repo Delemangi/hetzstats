@@ -13,7 +13,6 @@ import { Figures, Section } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
 import { RackWall } from '@/components/rack-wall.tsx';
 import { RangeBar } from '@/components/range-bar.tsx';
-import { StockGrid } from '@/components/stock-grid.tsx';
 import { cityOf } from '@/data/locations.ts';
 import { MILESTONES } from '@/data/milestones.ts';
 import { compareText } from '@/lib/collator.ts';
@@ -412,21 +411,6 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
             settings.hasIpv4,
           )}
         />
-      </Section>
-
-      <Section
-        aside={
-          <Link
-            className="text-link"
-            to="/cloud"
-          >
-            Prices and stock by location
-          </Link>
-        }
-        intro="A lit dot is in stock, a ring is sold out, and nothing means it is not sold there."
-        title="Cloud stock right now"
-      >
-        <StockGrid products={cloud} />
       </Section>
 
       <Section
