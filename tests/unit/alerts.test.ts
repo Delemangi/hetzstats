@@ -7,7 +7,11 @@ import {
   describeFilter,
   readFilter,
 } from '../../app/lib/auction-filter.ts';
-import { readStockAlert, stockQuery } from '../../app/lib/stock-alert.ts';
+import {
+  readStockAlert,
+  STOCK_MARK,
+  stockQuery,
+} from '../../app/lib/stock-alert.ts';
 import { messageFor, stockMessageFor } from '../../workers/push/alerts.ts';
 
 const server = (id: number, change: Partial<JudgedServer> = {}) =>
@@ -106,6 +110,8 @@ const CX23 = { location: 'fsn1', productId: 'cloud:cx23' };
 describe('stock alerts', () => {
   it('read back what they were written as', () => {
     expect(readStockAlert(stockQuery(CX23))).toEqual(CX23);
+    // The sender finds stock alerts in the database by this.
+    expect(stockQuery(CX23)).toContain(STOCK_MARK);
   });
 
   it('are not mistaken for an auction search, nor the other way round', () => {

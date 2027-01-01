@@ -10,6 +10,7 @@ import { drivesOf } from '../../app/lib/drives.ts';
 import { formatPrice } from '../../app/lib/format.ts';
 import {
   readStockAlert,
+  STOCK_MARK,
   stockHref,
   stockName,
 } from '../../app/lib/stock-alert.ts';
@@ -175,7 +176,8 @@ export const sendStockAlerts = async (
   const alerts = await database
     .select()
     .from(pushAlerts)
-    .where(like(pushAlerts.query, 'stock=%'))
+    // The stock part may come after the location.
+    .where(like(pushAlerts.query, `%${STOCK_MARK}%`))
     .orderBy(pushAlerts.createdAt);
 
   if (alerts.length === 0) {

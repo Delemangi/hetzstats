@@ -4,6 +4,9 @@ import { cityOf, LOCATIONS } from '../data/locations.ts';
 // kept as a query string, like an auction search, so both share one table.
 export type StockAlert = { location: string; productId: string };
 
+// Every stock alert holds this, wherever in the text. The sender looks for it.
+export const STOCK_MARK = 'stock=cloud';
+
 const PRODUCT = /^cloud:[a-z0-9-]{1,40}$/u;
 
 export const readStockAlert = (query: string): null | StockAlert => {
