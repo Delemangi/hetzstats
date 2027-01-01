@@ -149,6 +149,14 @@ const useReloadWhenBack = (isActive: boolean) => {
   }, [isActive]);
 };
 
+const ERROR_LINKS = [
+  ['/', 'Front page'],
+  ['/auction', 'Server auction'],
+  ['/cloud', 'Cloud'],
+  ['/dedicated', 'Dedicated servers'],
+  ['/compare', 'Compare'],
+];
+
 export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
   const isMissing = isRouteErrorResponse(error) && error.status === 404;
 
@@ -156,6 +164,9 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-20">
+      <title>
+        {isMissing ? 'Page not found | Hetzstats' : 'Hetzstats is not loading'}
+      </title>
       <h1 className="text-3xl">
         {isMissing ? 'This page does not exist' : 'This page failed to load'}
       </h1>
@@ -164,13 +175,16 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
           ? 'The server or product may never have been recorded here.'
           : 'The price data could not be read. The page tries again by itself.'}
       </p>
-      <p className="mt-6">
-        <a
-          className="text-link"
-          href="/"
-        >
-          Go to the front page
-        </a>
+      <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+        {ERROR_LINKS.map(([href, text]) => (
+          <a
+            className="text-link"
+            href={href}
+            key={href}
+          >
+            {text}
+          </a>
+        ))}
       </p>
     </main>
   );

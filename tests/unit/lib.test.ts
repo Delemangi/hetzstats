@@ -6,7 +6,11 @@ import { ticksFor } from '../../app/components/chart-frame.ts';
 import { buildAtom, escapeXml } from '../../app/lib/atom.ts';
 import { matchesFilter, readFilter } from '../../app/lib/auction-filter.ts';
 import { totalCost } from '../../app/lib/cost.ts';
-import { describeChange, hrefOf } from '../../app/lib/describe-change.ts';
+import {
+  describeChange,
+  hrefOf,
+  newestOfEach,
+} from '../../app/lib/describe-change.ts';
 import { mergeSeries, shareOfTime } from '../../app/lib/history.ts';
 
 describe('shareOfTime', () => {
@@ -147,5 +151,26 @@ describe('atom feed', () => {
     expect(feed).toContain('<updated>1970-01-01T00:00:00.000Z</updated>');
     expect(feed).toContain('a=1&amp;b=2');
     expect(feed).toContain('<title>A &amp; B</title>');
+  });
+});
+
+const flip = (id: number, productId: string, location: string) => ({
+  field: 'available',
+  id,
+  locations: [location],
+  productId,
+});
+
+describe('a short list of changes', () => {
+  it('keeps only the newest of each product, field and place', () => {
+    const kept = newestOfEach([
+      flip(1, 'cloud:cax11', 'fsn1'),
+      flip(2, 'cloud:cax11', 'fsn1'),
+      flip(3, 'cloud:cax11', 'hel1'),
+      flip(4, 'cloud:cx23', 'fsn1'),
+      flip(5, 'cloud:cax11', 'fsn1'),
+    ]);
+
+    expect(kept.map(({ id }) => id)).toEqual([1, 3, 4]);
   });
 });

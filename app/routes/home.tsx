@@ -16,6 +16,7 @@ import { RangeBar } from '@/components/range-bar.tsx';
 import { cityOf } from '@/data/locations.ts';
 import { MILESTONES } from '@/data/milestones.ts';
 import { compareText } from '@/lib/collator.ts';
+import { newestOfEach } from '@/lib/describe-change.ts';
 import { drivesOf } from '@/lib/drives.ts';
 import { formatDate, formatGb } from '@/lib/format.ts';
 import { KINDS, rankByCost } from '@/lib/market.ts';
@@ -38,6 +39,8 @@ const TIER_MONTHS = 12;
 const SHOWN_DEALS = 5;
 const SHOWN_BARGAINS = 5;
 const SHOWN_CHANGES = 6;
+// Enough to find six different ones among stock that flips back and forth.
+const CHANGES_READ = 15;
 const DAY = 86_400;
 const MOST_EXITS = 1_000;
 
@@ -71,7 +74,7 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
     loadProducts(database, 'dedicated'),
     loadChanges(database, {
       fields: [...PRICE_FIELDS, ...STOCK_FIELDS],
-      limit: SHOWN_CHANGES,
+      limit: SHOWN_CHANGES * CHANGES_READ,
     }),
     loadExits(database, now - DAY, MOST_EXITS),
   ]);
@@ -80,7 +83,7 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
   return {
     auctionSummary: summarize(auction.map(({ price }) => price)),
     bargains: newestBargains(auction).slice(0, SHOWN_BARGAINS),
-    changes,
+    changes: newestOfEach(changes).slice(0, SHOWN_CHANGES),
     cloud: cloud.toSorted(
       (a, b) =>
         compareText(a.specs.category ?? '', b.specs.category ?? '') ||

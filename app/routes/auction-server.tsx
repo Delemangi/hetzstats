@@ -13,6 +13,7 @@ import { cpuSpec } from '@/data/cpus.ts';
 import { cityOf } from '@/data/locations.ts';
 import { drivesOf } from '@/lib/drives.ts';
 import {
+  formatDate,
   formatDateTime,
   formatDuration,
   formatPercent,
@@ -319,7 +320,13 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
             ['Datacenter', server.datacenter],
             ['Network', `${server.bandwidth / 1_000} Gbit/s`],
             ['Price in dollars', `$${server.priceUsd.toFixed(2)} without VAT`],
-            ['First recorded', formatDateTime(server.firstSeen)],
+            [
+              'First recorded',
+              // Older records only know the day.
+              server.firstSeen % DAY === 0
+                ? formatDate(server.firstSeen)
+                : formatDateTime(server.firstSeen),
+            ],
             [
               'First recorded price',
               <Price

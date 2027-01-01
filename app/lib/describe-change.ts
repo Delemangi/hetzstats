@@ -30,3 +30,25 @@ export const describeChange = ({ field, newValue, oldValue }: ChangeEvent) => {
       return `${LABELS[field] ?? field} ${formatPrice(oldValue ?? 0)} to ${formatPrice(newValue ?? 0)}`;
   }
 };
+
+// Stock of a popular type flips every few minutes. A short list keeps only the
+// newest change of each product, field and place, so one type cannot fill it.
+export const newestOfEach = <
+  Event extends { field: string; locations: string[]; productId: string },
+>(
+  events: Event[],
+) => {
+  const seen = new Set<string>();
+
+  return events.filter(({ field, locations, productId }) => {
+    const key = [productId, field, ...locations].join('|');
+
+    if (seen.has(key)) {
+      return false;
+    }
+
+    seen.add(key);
+
+    return true;
+  });
+};
