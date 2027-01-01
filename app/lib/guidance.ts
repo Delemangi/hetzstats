@@ -209,6 +209,36 @@ const RECENT_DAYS = 30;
 const BUCKET_DAYS = 3;
 const BUCKETS = 30;
 
+// What a configuration cost at least on each of the last 30 days, taken
+// from the servers that stayed on offer. A record of every day's lowest
+// price would include the ones that were gone within minutes, and against
+// those a server that stays looks dear. Servers are known by their last
+// price, which may be less than they cost on the day, so the recorded low
+// of the day counts where it is higher: both are at most the true figure.
+export const standingLows = (
+  peers: Array<Pick<MarketServer, 'firstSeen' | 'leftAt' | 'price'>>,
+  recorded: DailyLow[],
+  now: number,
+): DailyLow[] => {
+  const today = now - (now % DAY);
+  const standing = peers.filter(stoodLong);
+  const recordedOn = new Map(recorded.map(({ day, lowest }) => [day, lowest]));
+
+  return Array.from({ length: RECENT_DAYS }, (_, index) => {
+    const day = today - (RECENT_DAYS - 1 - index) * DAY;
+    const lowest = Math.min(
+      ...standing
+        .filter(
+          ({ firstSeen, leftAt }) =>
+            firstSeen < day + DAY && (leftAt === null || leftAt >= day),
+        )
+        .map(({ price }) => price),
+    );
+
+    return { day, lowest: Math.max(lowest, recordedOn.get(day) ?? lowest) };
+  }).filter(({ lowest }) => Number.isFinite(lowest));
+};
+
 // Compares a price with what the same configuration cost at least on each
 // of the last 30 days it was on offer.
 export const guideFromDays = (

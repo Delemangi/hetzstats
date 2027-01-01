@@ -127,10 +127,12 @@ test('auction filters narrow the list and stay in the address', async ({
   await expect(rows).toHaveCount(9);
 });
 
+const DAYS_COMPARED = /on each of the \d+ days/u;
+
 test('a server is judged against its last 90 days', async ({ page }) => {
   await open(page, '/auction/1000');
   await expect(page.getByRole('heading', { name: 'Good price' })).toBeVisible();
-  await expect(page.getByText('on each of the 30 days')).toBeVisible();
+  await expect(page.getByText(DAYS_COMPARED)).toBeVisible();
   await open(page, '/auction/2000');
   await expect(
     page.getByRole('heading', { name: 'Too few similar servers to compare' }),

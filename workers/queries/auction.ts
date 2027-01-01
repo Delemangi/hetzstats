@@ -3,7 +3,13 @@ import { and, asc, desc, eq, gte } from 'drizzle-orm';
 import type { DailyLow, Guidance } from '../../app/lib/guidance.ts';
 import type { Database } from '../db/client.ts';
 
-import { guide, guideFromDays, toTrend } from '../../app/lib/guidance.ts';
+import {
+  guide,
+  guideFromDays,
+  standingLows,
+  stoodLong,
+  toTrend,
+} from '../../app/lib/guidance.ts';
 import { alternativeFinder, isBargain } from '../../app/lib/timing.ts';
 import { auctionPrices, auctionServers, auctionStats } from '../db/schema.ts';
 import { loadConfigLows, loadDailyLows } from './daily.ts';
@@ -35,13 +41,14 @@ const judgeWith = (
     const lows = daily.get(server.configKey) ?? [];
     // Where no other server had this configuration, its daily lows are its
     // own price, and it would only ever be compared with itself.
-    const hasOthers =
-      ofConfig.get(server.configKey)?.some(({ id }) => id !== server.id) ??
-      false;
+    const peers = ofConfig.get(server.configKey) ?? [];
+    const hasOthers = peers.some(
+      (peer) => peer.id !== server.id && stoodLong(peer),
+    );
 
     const guidance = guideFromDays(
       server.price,
-      hasOthers ? lows : [],
+      hasOthers ? standingLows(peers, lows, now) : [],
       guide(server, market, trackingSince),
     );
 
@@ -49,10 +56,11 @@ const judgeWith = (
       ...server,
       guidance,
       isAgeKnown: server.firstSeen > trackingSince,
-      // Cheaper than what is left on offer is no bargain when servers like
-      // it usually go for less.
+      // Cheaper than what is left on offer is no bargain unless it is also
+      // a good price for servers like it.
       isBargain:
-        isBargain(server.price, nextPrice) && guidance?.verdict !== 'high',
+        isBargain(server.price, nextPrice) &&
+        (guidance === null || guidance.verdict === 'good'),
       nextPrice,
       trend: toTrend(lows, server.price, now),
     };

@@ -154,7 +154,8 @@ const CheapestNote = ({ server }: { server: JudgedServer }) =>
         ipv4={server.ipv4Price}
         net={server.nextPrice ?? 0}
       />
-      . Servers like this one have gone for less, though.
+      . It is no bargain, though: this is not below what servers like this one
+      usually cost.
     </p>
   );
 

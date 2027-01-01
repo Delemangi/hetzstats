@@ -7,6 +7,7 @@ import {
   guide,
   guideFromDays,
   judge,
+  standingLows,
   toTrend,
 } from '../../app/lib/guidance.ts';
 import { summarize } from '../../app/lib/statistics.ts';
@@ -158,6 +159,49 @@ describe('judge', () => {
 
     expect(judge(69, summary)).toBe('good');
     expect(judge(120, summary)).toBe('usual');
+  });
+});
+
+describe('standingLows', () => {
+  const START = 1_000 * 86_400;
+
+  it('leaves out servers that were gone within the hour', () => {
+    const lows = standingLows(
+      [
+        { firstSeen: START + 60, leftAt: null, price: 90 },
+        { firstSeen: START + 120, leftAt: START + 600, price: 50 },
+      ],
+      [],
+      START + 7_200,
+    );
+
+    expect(lows).toStrictEqual([{ day: START, lowest: 90 }]);
+  });
+
+  it('gives one low for each day a server stood', () => {
+    const lows = standingLows(
+      [
+        { firstSeen: START - 3 * 86_400 + 60, leftAt: null, price: 90 },
+        { firstSeen: START - 86_400 + 60, leftAt: START - 60, price: 80 },
+      ],
+      [],
+      START + 7_200,
+    );
+
+    expect(lows.map(({ lowest }) => lowest)).toStrictEqual([90, 90, 80, 90]);
+  });
+
+  it('takes the recorded low of a day where a server cost more then', () => {
+    const lows = standingLows(
+      [{ firstSeen: START - 86_400 + 60, leftAt: null, price: 90 }],
+      [
+        { day: START - 86_400, lowest: 99 },
+        { day: START, lowest: 40 },
+      ],
+      START + 7_200,
+    );
+
+    expect(lows.map(({ lowest }) => lowest)).toStrictEqual([99, 90]);
   });
 });
 
