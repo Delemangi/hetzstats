@@ -222,14 +222,26 @@ const Answer = ({
               <span className="truncate group-hover:underline">
                 <span className="text-muted">{other.kind}</span> {other.name}
               </span>
-              <Price
-                ipv4={other.ipv4}
-                net={other.monthly}
-              />
+              <span className="shrink-0 text-right">
+                <Price
+                  ipv4={other.ipv4}
+                  net={other.monthly}
+                />
+                {other.setup > 0 && (
+                  <span className="block text-xs text-muted">
+                    plus <Price net={other.setup} /> setup
+                  </span>
+                )}
+              </span>
             </Link>
           </li>
         ))}
       </ul>
+    )}
+    {(option.setup > 0 || others.some(({ setup }) => setup > 0)) && (
+      <p className="mt-2 text-xs text-muted">
+        Ranked by what a year costs, setup fee included.
+      </p>
     )}
     <p className="mt-5">
       <Link
