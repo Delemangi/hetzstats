@@ -20,13 +20,13 @@ import { drivesOf } from '@/lib/drives.ts';
 import { formatDate, formatGb } from '@/lib/format.ts';
 import { KINDS, rankByCost } from '@/lib/market.ts';
 import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
-import { toRackUnit } from '@/lib/rack.ts';
+import { toExit, toRackUnit } from '@/lib/rack.ts';
 import { useSettings } from '@/lib/settings.ts';
 import { summarize } from '@/lib/statistics.ts';
 import { newestBargains } from '@/lib/timing.ts';
 import { useAutoRefresh } from '@/lib/use-auto-refresh.ts';
 import { useNeed } from '@/lib/use-need.ts';
-import { loadAuction } from '~/queries/auction.ts';
+import { loadAuction, loadExits } from '~/queries/auction.ts';
 import { loadChanges, PRICE_FIELDS, STOCK_FIELDS } from '~/queries/changes.ts';
 import { loadProducts } from '~/queries/products.ts';
 import { toRentalOptions } from '~/queries/rental-options.ts';
@@ -38,6 +38,8 @@ const TIER_MONTHS = 12;
 const SHOWN_DEALS = 5;
 const SHOWN_BARGAINS = 5;
 const SHOWN_CHANGES = 6;
+const DAY = 86_400;
+const MOST_EXITS = 1_000;
 
 export const meta: Route.MetaFunction = () => [
   { title: 'Hetzstats: Hetzner prices, stock and auction history' },
@@ -63,7 +65,7 @@ export const shouldRevalidate = (change: ShouldRevalidateFunctionArgs) =>
 export const loader = async ({ context }: Route.LoaderArgs) => {
   const database = databaseOf(context);
   const now = currentTime();
-  const [auction, cloud, dedicated, changes] = await Promise.all([
+  const [auction, cloud, dedicated, changes, exits] = await Promise.all([
     loadAuction(database, now),
     loadProducts(database, 'cloud'),
     loadProducts(database, 'dedicated'),
@@ -71,6 +73,7 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
       fields: [...PRICE_FIELDS, ...STOCK_FIELDS],
       limit: SHOWN_CHANGES,
     }),
+    loadExits(database, now - DAY, MOST_EXITS),
   ]);
   const options = toRentalOptions({ auction, cloud, dedicated });
 
@@ -92,6 +95,7 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
         (a, b) => (a.guidance?.difference ?? 0) - (b.guidance?.difference ?? 0),
       )
       .slice(0, SHOWN_DEALS),
+    exits: exits.map(toExit),
     now,
     options,
     rack: auction.map(toRackUnit),
@@ -289,6 +293,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
     changes,
     cloud,
     deals,
+    exits,
     now,
     options,
     rack,
@@ -367,6 +372,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
         <div className="mt-12">
           <RackWall
             bestHref={ranked.find(({ kind }) => kind === 'Auction')?.href}
+            exits={exits}
             need={need}
             now={now}
             units={rack}

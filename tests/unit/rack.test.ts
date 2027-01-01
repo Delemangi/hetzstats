@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { RackUnit } from '../../app/lib/rack.ts';
 
-import { toBands } from '../../app/lib/rack.ts';
+import { pastOf, toBands, toExit } from '../../app/lib/rack.ts';
 
 const priced = (...prices: number[]) =>
   prices.map((price, id) => ({ id, price }) as RackUnit);
@@ -28,5 +28,47 @@ describe('price bands', () => {
     expect(toBands([], priceOf).every(({ units }) => units.length === 0)).toBe(
       true,
     );
+  });
+});
+
+const exit = (price: number, stayed: null | number) => ({
+  ipv4: 0,
+  price,
+  stayed,
+});
+
+describe('an empty cabinet', () => {
+  const band = { from: 60, to: 80, units: [] };
+  test('counts what left in its price band and how fast', () => {
+    const past = pastOf(
+      band,
+      [
+        exit(59, 60),
+        exit(60, 600),
+        exit(70, 1_200),
+        exit(79, 1_800),
+        exit(80, 5),
+      ],
+      ({ price }) => price,
+    );
+
+    expect(past).toEqual({ count: 3, halfGoneIn: 1_200 });
+  });
+
+  test('gives no speed from fewer than three timed servers', () => {
+    const past = pastOf(
+      band,
+      [exit(61, 600), exit(62, 900), exit(63, null)],
+      ({ price }) => price,
+    );
+
+    expect(past).toEqual({ count: 3, halfGoneIn: null });
+  });
+
+  test('does not time a server whose listing is only known by day', () => {
+    const server = { ipv4Price: 1.7, leftAt: 86_400 * 3 + 500, price: 50 };
+
+    expect(toExit({ ...server, firstSeen: 86_400 * 2 }).stayed).toBeNull();
+    expect(toExit({ ...server, firstSeen: 86_400 * 3 + 200 }).stayed).toBe(300);
   });
 });

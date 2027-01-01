@@ -4,12 +4,12 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import type { Need } from '@/lib/market.ts';
-import type { Band, RackUnit } from '@/lib/rack.ts';
+import type { Band, Exit, RackUnit } from '@/lib/rack.ts';
 
 import { cityOf } from '@/data/locations.ts';
-import { formatEuro } from '@/lib/format.ts';
+import { formatDuration, formatEuro } from '@/lib/format.ts';
 import { meetsNeed } from '@/lib/market.ts';
-import { toBands } from '@/lib/rack.ts';
+import { pastOf, toBands } from '@/lib/rack.ts';
 import { usePrice } from '@/lib/settings.ts';
 
 import { Age } from './age.tsx';
@@ -127,15 +127,48 @@ const countText = (lit: number, total: number) => {
   return lit === total ? `${total}` : `${lit} of ${total}`;
 };
 
+// An empty cabinet says what was in it lately, and offers an alert when
+// nothing on offer is as cheap.
+const Past = ({
+  alertHref,
+  count,
+  halfGoneIn,
+}: {
+  alertHref: null | string;
+  count: number;
+  halfGoneIn: null | number;
+}) => (
+  <div className="rack-past">
+    {count === 0 ? (
+      <p>None in the last 24 hours.</p>
+    ) : (
+      <p>
+        <strong>{count}</strong> came and went in the last 24 hours
+        {halfGoneIn !== null && `, half within ${formatDuration(halfGoneIn)}`}.
+      </p>
+    )}
+    {alertHref !== null && count > 0 && (
+      <Link
+        className="rack-alert"
+        to={alertHref}
+      >
+        Get an alert
+      </Link>
+    )}
+  </div>
+);
+
 // The whole auction as a row of cabinets, one per price band, each filled from
 // the top left with one sled per server, cheapest first. What does not fit the need goes dark.
 export const RackWall = ({
   bestHref,
+  exits,
   need,
   now,
   units,
 }: {
   bestHref: string | undefined;
+  exits: Exit[];
   need: Need;
   now: number;
   units: RackUnit[];
@@ -148,6 +181,34 @@ export const RackWall = ({
   const bands = useMemo(
     () => toBands(units, ({ ipv4, price }) => toShown(price, ipv4)),
     [toShown, units],
+  );
+  const firstFilled = bands.findIndex((band) => band.units.length > 0);
+  const pasts = useMemo(
+    () =>
+      bands.map((band, index) => {
+        if (band.units.length > 0) {
+          return null;
+        }
+
+        // The auction filters by the net price without an address, in whole
+        // euros, so the link asks for the most that still shows under the band.
+        const address = exits[0]?.ipv4 ?? 0;
+        let limit = 0;
+
+        if (band.to !== null && (firstFilled === -1 || index < firstFilled)) {
+          limit = Math.floor(band.to);
+
+          while (limit > 0 && toShown(limit, address) >= band.to) {
+            limit -= 1;
+          }
+        }
+
+        return {
+          ...pastOf(band, exits, ({ ipv4, price }) => toShown(price, ipv4)),
+          alertHref: limit > 0 ? `/auction?max=${limit}` : null,
+        };
+      }),
+    [bands, exits, firstFilled, toShown],
   );
   const cities = useMemo(
     () =>
@@ -264,13 +325,16 @@ export const RackWall = ({
         }}
         ref={wallRef}
       >
-        {bands.map((band) => (
+        {bands.map((band, index) => (
           <section
             aria-label={bandName(band)}
-            className={`cabinet ${band.units.length === 0 ? 'max-lg:hidden' : ''}`}
+            className={`cabinet ${band.units.length === 0 && (pasts[index]?.count ?? 0) === 0 ? 'max-lg:hidden' : ''}`}
             key={band.from ?? 0}
           >
             <div className="rack">
+              {pasts[index] !== null && pasts[index] !== undefined && (
+                <Past {...pasts[index]} />
+              )}
               {band.units.map((unit) => (
                 <Link
                   aria-label={`${unit.cpu}, ${unit.ramGb} GB, ${formatEuro(toShown(unit.price, unit.ipv4))} per month`}

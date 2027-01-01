@@ -503,6 +503,28 @@
     background: #2b2f35;
   }
 
+  .rack-past {
+    color: #aab0b8;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    padding: 2px 4px;
+    width: 100%;
+
+    & strong {
+      color: #e8eaed;
+      font-weight: 600;
+    }
+  }
+
+  .rack-alert {
+    color: #4be3a4;
+    display: inline-block;
+    font-weight: 600;
+    margin-top: 0.4rem;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   .rack-card {
     background: var(--surface);
     border: 1px solid var(--line);

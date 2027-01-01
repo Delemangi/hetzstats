@@ -3,6 +3,7 @@ import type { JudgedServer } from '~/queries/auction.ts';
 import { cpuSpec } from '../data/cpus.ts';
 import { totalStorage } from './auction-filter.ts';
 import { drivesOf } from './drives.ts';
+import { summarize } from './statistics.ts';
 
 // One server in the rack on the front page, with only what it draws or says.
 export type RackUnit = {
@@ -77,4 +78,53 @@ export const toBands = (
   }
 
   return bands;
+};
+
+// A server that has left the auction, as far as an empty cabinet needs it.
+export type Exit = {
+  ipv4: number;
+  price: number;
+  // Seconds it was on offer. Null when only the day it was listed is known.
+  stayed: null | number;
+};
+
+const DAY = 86_400;
+
+export const toExit = (server: {
+  firstSeen: number;
+  ipv4Price: number;
+  leftAt: null | number;
+  price: number;
+}): Exit => ({
+  ipv4: server.ipv4Price,
+  price: server.price,
+  stayed:
+    server.leftAt === null || server.firstSeen % DAY === 0
+      ? null
+      : server.leftAt - server.firstSeen,
+});
+
+const MIN_STAYS = 3;
+
+// What came and went in a price band: how many, and how long half of them
+// lasted. Too few timed ones say nothing about speed.
+export const pastOf = (
+  band: Band,
+  exits: Exit[],
+  priceOf: (exit: Exit) => number,
+) => {
+  const inBand = exits.filter((exit) => {
+    const price = priceOf(exit);
+
+    return (
+      (band.from === null || price >= band.from) &&
+      (band.to === null || price < band.to)
+    );
+  });
+  const stays = inBand.flatMap(({ stayed }) => stayed ?? []);
+
+  return {
+    count: inBand.length,
+    halfGoneIn: stays.length < MIN_STAYS ? null : summarize(stays).median,
+  };
 };
