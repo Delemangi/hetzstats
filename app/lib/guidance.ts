@@ -61,6 +61,42 @@ export const mainStorage = (
   return server.nvmeGb > 0 ? 'NVMe' : 'SATA SSD';
 };
 
+// A listing that was gone within the hour was an exception, not what this
+// kind of server usually costs.
+export const stoodLong = ({
+  firstSeen,
+  leftAt,
+}: Pick<MarketServer, 'firstSeen' | 'leftAt'>) =>
+  leftAt === null || leftAt - firstSeen >= SECONDS_PER_HOUR;
+
+// The servers a usual price is taken from. `peers` must have stood long.
+export const pricedPeers = <T extends MarketServer>(peers: T[]) => {
+  const left = peers.filter(({ leftAt }) => leftAt !== null);
+  // Prices at which servers left say more than prices nobody took.
+  const isFromExits = left.length >= MIN_PEERS;
+
+  return { isFromExits, priced: isFromExits ? left : peers };
+};
+
+// All drive types of a server in words, for labels.
+export const storageKinds = (
+  server: Pick<MarketServer, 'hddGb' | 'nvmeGb' | 'sataGb'>,
+) =>
+  [
+    server.nvmeGb > 0 ? 'NVMe' : '',
+    server.sataGb > 0 ? 'SATA SSD' : '',
+    server.hddGb > 0 ? 'HDD' : '',
+  ]
+    .filter((kind) => kind !== '')
+    .join(' and ');
+
+// Servers are grouped by whether they have hard drives, then by SSD type.
+const driveGroup = (server: MarketServer) => {
+  const main = mainStorage(server);
+
+  return main === 'HDD' ? 'with HDD' : `${main} only`;
+};
+
 const coresOf = ({ cpuSlug }: MarketServer) =>
   cpuSpec(cpuSlug, 1)?.cores ?? null;
 
@@ -79,7 +115,7 @@ const TIERS: Tier[] = [
   },
   {
     describe: (server) =>
-      `${server.cpu}, ${server.ramGb} GB RAM, ${mainStorage(server)}`,
+      `${server.cpu}, ${server.ramGb} GB RAM, ${driveGroup(server)}`,
     isSameCpu: true,
     matches: (server, peer) =>
       server.cpuSlug === peer.cpuSlug &&
@@ -205,15 +241,13 @@ export const guide = (
 ): Guidance | null => {
   for (const tier of TIERS) {
     const peers = market.filter(
-      (peer) => peer.id !== server.id && tier.matches(server, peer),
+      (peer) =>
+        peer.id !== server.id && stoodLong(peer) && tier.matches(server, peer),
     );
 
     if (peers.length >= MIN_PEERS) {
-      const left = peers.filter(({ leftAt }) => leftAt !== null);
-      const isFromExits = left.length >= MIN_PEERS;
-      const summary = summarize(
-        (isFromExits ? left : peers).map(({ price }) => price),
-      );
+      const { isFromExits, priced } = pricedPeers(peers);
+      const summary = summarize(priced.map(({ price }) => price));
 
       return {
         basis: tier.describe(server),

@@ -36,6 +36,27 @@ const server = (id: number, change: Partial<MarketServer> = {}) => ({
 const many = (prices: number[], change: Partial<MarketServer> = {}) =>
   prices.map((price, index) => server(index + 10, { price, ...change }));
 
+describe('usual prices', () => {
+  it('leave out listings that were gone within the hour', () => {
+    const snapped = many([50, 50, 50, 50, 50, 50, 50], {
+      firstSeen: 5_000,
+      leftAt: 5_120,
+    });
+    const standing = many([86, 86, 87, 88, 88, 90]).map((peer, index) => ({
+      ...peer,
+      id: index + 100,
+    }));
+    const guidance = guide(
+      server(1, { price: 86 }),
+      [...snapped, ...standing],
+      0,
+    );
+
+    expect(guidance?.summary.median).toBe(87.5);
+    expect(guide(server(1), snapped, 0)).toBeNull();
+  });
+});
+
 describe('judge', () => {
   it('does not call a saving of a euro good', () => {
     const summary = summarize([85, 86, 87, 87, 88, 88]);

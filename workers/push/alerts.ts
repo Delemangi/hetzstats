@@ -52,7 +52,7 @@ export const messageFor = (
   return {
     body:
       first.isBargain && first.nextPrice !== null
-        ? `Bargain. The next server as large costs ${formatPrice(first.nextPrice)}.`
+        ? `Bargain. The next comparable server costs ${formatPrice(first.nextPrice)}.`
         : `${drivesOf(first)}, ${cityOf(first.location)}`,
     tag: `server-${first.id}`,
     title: titleOf(first),

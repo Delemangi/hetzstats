@@ -1,7 +1,12 @@
 import type { MarketServer, Verdict } from '../../app/lib/guidance.ts';
 import type { Summary } from '../../app/lib/statistics.ts';
 
-import { judge, MIN_PEERS } from '../../app/lib/guidance.ts';
+import {
+  judge,
+  MIN_PEERS,
+  pricedPeers,
+  stoodLong,
+} from '../../app/lib/guidance.ts';
 import { summarize } from '../../app/lib/statistics.ts';
 
 export type PriceGuideRow = {
@@ -16,13 +21,11 @@ export type PriceGuideRow = {
 
 const toRow = (group: [MarketServer, ...MarketServer[]]): PriceGuideRow => {
   const [first] = group;
-  const left = group.filter(({ leftAt }) => leftAt !== null);
   const active = group
     .filter(({ leftAt }) => leftAt === null)
     .toSorted((a, b) => a.price - b.price);
-  // Prices at which servers left say more than prices nobody took.
   const summary = summarize(
-    (left.length >= MIN_PEERS ? left : group).map(({ price }) => price),
+    pricedPeers(group).priced.map(({ price }) => price),
   );
   const [cheapest] = active;
 
@@ -45,7 +48,10 @@ const toRow = (group: [MarketServer, ...MarketServer[]]): PriceGuideRow => {
 
 // The usual price of every CPU and RAM size seen often enough.
 export const buildPriceGuide = (market: MarketServer[]): PriceGuideRow[] =>
-  Map.groupBy(market, (server) => `${server.cpuSlug}|${server.ramGb}`)
+  Map.groupBy(
+    market.filter(stoodLong),
+    (server) => `${server.cpuSlug}|${server.ramGb}`,
+  )
     .values()
     .filter((group) => group.length >= MIN_PEERS)
     // Safe after the length check above.

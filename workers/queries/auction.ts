@@ -15,7 +15,7 @@ export type JudgedServer = AuctionServer & {
   // False when it was already on offer when recording began.
   isAgeKnown: boolean;
   isBargain: boolean;
-  // Price of the cheapest other server at least as large.
+  // Price of the cheapest comparable server.
   nextPrice: null | number;
   // Lowest price of this configuration over 90 days, oldest first.
   trend: Array<null | number>;

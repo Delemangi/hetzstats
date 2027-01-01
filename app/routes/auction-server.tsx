@@ -67,6 +67,7 @@ const Judgement = ({ server }: { server: JudgedServer }) => {
   ) : (
     <>
       <h2 className="text-xl">
+        {server.isBargain && 'Against similar servers: '}
         <VerdictLabel verdict={guidance.verdict} />
       </h2>
       <p className="mt-1 max-w-prose">
@@ -145,7 +146,7 @@ const BargainNote = ({ server }: { server: JudgedServer }) =>
       <span className="font-semibold text-cheaper">
         {server.leftAt === null ? 'This is a bargain.' : 'This was a bargain.'}
       </span>{' '}
-      The cheapest other auction server as large{' '}
+      The cheapest comparable auction server{' '}
       {server.leftAt === null ? 'costs' : 'cost'}{' '}
       <Price
         ipv4={server.ipv4Price}

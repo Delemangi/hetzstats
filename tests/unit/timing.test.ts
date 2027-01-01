@@ -53,6 +53,19 @@ describe('alternativeFinder', () => {
     expect(find(target, at)).toBe(90);
   });
 
+  it('counts the same CPU with fewer drives, if they are as fast', () => {
+    const mixed = server(1, { firstSeen: at, hddGb: 2_000, price: 45 });
+    const find = alternativeFinder([
+      mixed,
+      server(2, { price: 86 }),
+      server(3, { cpuSlug: 'intel-core-i7-8700', price: 70 }),
+      server(4, { hddGb: 4_000, nvmeGb: 0, price: 60 }),
+      server(5, { hddGb: 4_000, price: 281 }),
+    ]);
+
+    expect(find(mixed, at)).toBe(86);
+  });
+
   it('ignores servers not on offer then, or only for minutes', () => {
     const find = alternativeFinder([
       server(2, { leftAt: START + HOUR, price: 60 }),

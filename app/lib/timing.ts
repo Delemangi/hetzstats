@@ -1,7 +1,7 @@
 import type { MarketServer } from './guidance.ts';
 
 import { cpuSpec } from '../data/cpus.ts';
-import { mainStorage, MIN_PEERS } from './guidance.ts';
+import { MIN_PEERS, storageKinds } from './guidance.ts';
 import { summarize } from './statistics.ts';
 
 const MINUTE = 60;
@@ -36,8 +36,11 @@ const withSize = <T extends Sized>(server: T) => ({
   totalGb: server.nvmeGb + server.sataGb + server.hddGb,
 });
 
-// The cheapest server on offer at a time that is at least as large in cores,
-// memory and drives, and whose drives are at least as fast.
+// The cheapest server on offer at a time that could be taken instead: one
+// with at least as much memory and SSD space, and either the same CPU or at
+// least as many cores and as much storage in all. Without the same-CPU case,
+// an unusual mix of drives would only be compared with far larger servers
+// and look cheaper than it is.
 export const alternativeFinder = (market: MarketServer[]) => {
   const sized = market
     .map(withSize)
@@ -72,12 +75,14 @@ export const alternativeFinder = (market: MarketServer[]) => {
               : other.server.leftAt > at &&
                 other.server.leftAt - other.server.firstSeen >=
                   STANDING_AFTER) &&
-            other.cores !== null &&
-            other.cores >= cores &&
             other.server.ramGb >= target.ramGb &&
             other.server.nvmeGb >= target.nvmeGb &&
             other.ssdGb >= wanted.ssdGb &&
-            other.totalGb >= wanted.totalGb,
+            ((other.server.cpuSlug === target.cpuSlug &&
+              other.server.cpuCount === target.cpuCount) ||
+              (other.cores !== null &&
+                other.cores >= cores &&
+                other.totalGb >= wanted.totalGb)),
         )?.server.price ?? null);
   };
 };
@@ -109,7 +114,7 @@ export type Bargain = {
   firstSeen: number;
   id: number;
   leftAt: null | number;
-  // Price of the cheapest other server at least as large, at that time.
+  // Price of the cheapest comparable server at that time.
   next: number;
   price: number;
   ramGb: number;
@@ -310,7 +315,7 @@ export const analyzeTiming = (
       next,
       price: server.firstPrice,
       ramGb: server.ramGb,
-      storage: mainStorage(server),
+      storage: storageKinds(server),
     }))
     .toSorted((a, b) => b.firstSeen - a.firstSeen);
   const dropped = market.filter((server) => server.drops > 0);
@@ -338,7 +343,7 @@ export const analyzeTiming = (
     hours: byHour(week),
     judged: arrivals.length,
     recorded: now - since,
-    // Share by which bargains undercut the next server as large.
+    // Share by which bargains undercut the next comparable server.
     saving:
       bargains.length < MIN_PEERS
         ? null

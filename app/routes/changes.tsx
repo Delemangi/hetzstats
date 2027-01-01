@@ -126,7 +126,9 @@ const Changes = ({ loaderData }: Route.ComponentProps) => {
         <ChangeList changes={changes} />
       ) : (
         <p className="panel">
-          Nothing of this kind has changed since recording began.
+          {view === 'prices'
+            ? 'No price has changed since recording began. Stock changes are under Stock.'
+            : 'Nothing of this kind has changed since recording began.'}
         </p>
       )}
 

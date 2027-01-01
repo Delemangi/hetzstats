@@ -294,11 +294,6 @@ const Cpus = ({ loaderData }: Route.ComponentProps) => {
                     >
                       {cpu.name}
                     </Link>
-                    {cpu.isFrontier && (
-                      <span className="block text-sm font-normal text-cheaper">
-                        Fastest at its price
-                      </span>
-                    )}
                   </th>
                   <td className="number">
                     {cpu.cores === null ? '' : `${cpu.cores} / ${cpu.threads}`}
@@ -343,8 +338,9 @@ const Cpus = ({ loaderData }: Route.ComponentProps) => {
           >
             geekbench-cpu-specs
           </a>{' '}
-          list. They measure the CPU alone. A server with two CPUs counts
-          double.
+          list. They measure the CPU alone, and the test gains little beyond
+          about 16 cores, so CPUs with many cores do better under fully parallel
+          work than their score says. A server with two CPUs counts double.
         </p>
       </Section>
     </>

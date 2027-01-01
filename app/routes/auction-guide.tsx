@@ -17,8 +17,8 @@ const STEPS: Array<[title: string, text: string]> = [
     'Cores, memory and drives. The auction has many near-identical servers, so the cheapest one that is large enough is usually the right one.',
   ],
   [
-    'Check the price against the last 90 days',
-    'Every server here shows whether its price is low or high for that exact machine. A small line shows where the price has been.',
+    'Check the price against what is usual',
+    'Every server here shows whether its price is low or high for that kind of machine. Once a week of history exists, a small line shows where the price has been.',
   ],
   [
     'Do not wait for a euro',

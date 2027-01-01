@@ -311,8 +311,8 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
               value: auctionSummary.count,
             },
             {
-              label: 'Cloud stock',
-              note: `${soldOut} types sold out everywhere`,
+              label: 'Cloud types in stock',
+              note: `of all types and locations, ${soldOut} sold out everywhere`,
               value: `${Math.round((inStock / (cells.length || 1)) * 100)}%`,
             },
             {
@@ -342,8 +342,8 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
               ),
             },
             {
-              label: 'Cheapest dedicated core',
-              note: 'per month, any server',
+              label: 'Cheapest physical core',
+              note: 'per month, auction or new',
               value: (
                 <Price
                   net={lowest(
@@ -371,7 +371,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
               When to buy
             </Link>
           }
-          intro="At least 15% cheaper than every server as large that has been on offer for over an hour."
+          intro="At least 15% cheaper than every comparable server that has been on offer for over an hour: the same CPU with as much memory and SSD space, or larger all round."
           title="Bargains right now"
         >
           <BargainList
@@ -383,9 +383,9 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
           aside={
             <Link
               className="text-link"
-              to="/auction?sort=deal"
+              to="/auction?deal=1"
             >
-              All servers, ranked this way
+              All below their usual price
             </Link>
           }
           intro="The thick bar is what similar servers cost, the dot is this one."

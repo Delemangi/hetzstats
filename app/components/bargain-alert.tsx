@@ -42,7 +42,7 @@ export const BargainAlert = ({ servers }: { servers: JudgedServer[] }) => {
           body:
             server.nextPrice === null
               ? ''
-              : `The next server as large costs ${formatPrice(toShown(server.nextPrice, server.ipv4Price))}.`,
+              : `The next comparable server costs ${formatPrice(toShown(server.nextPrice, server.ipv4Price))}.`,
           tag: String(server.id),
         },
       );

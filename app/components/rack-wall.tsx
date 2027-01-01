@@ -60,7 +60,7 @@ const Readout = ({ now, unit }: { now: number; unit: RackUnit }) => (
     </strong>
     {unit.isBargain && unit.nextPrice !== null && (
       <span className="text-cheaper">
-        Next as large: <Price net={unit.nextPrice} />
+        Next comparable: <Price net={unit.nextPrice} />
       </span>
     )}
     {!unit.isBargain &&

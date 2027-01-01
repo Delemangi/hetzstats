@@ -67,7 +67,7 @@ const Judgement = ({ server }: { server: JudgedServer }) => {
           {`Bargain, ${((1 - server.price / nextPrice) * PERCENT).toFixed(0)}% less`}
         </span>
         <span className="mt-1.5 block text-sm text-muted">
-          Next as large: <Price net={nextPrice} />
+          Next comparable: <Price net={nextPrice} />
         </span>
       </>
     );

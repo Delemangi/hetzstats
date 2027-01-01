@@ -20,7 +20,7 @@ const Cell = ({
   option: RentalOption | undefined;
 }) =>
   option === undefined ? (
-    <span className="text-muted">None in stock</span>
+    <span className="text-muted">None that large</span>
   ) : (
     <Link
       className="group block"

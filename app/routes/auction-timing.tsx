@@ -77,8 +77,8 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
 const hourText = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
 const LEVELS: Record<Level, [name: string, meaning: string]> = {
-  above: ['Expensive', 'over 15% more than the next as large'],
-  bargain: ['Bargain', 'at least 15% less than the next as large'],
+  above: ['Expensive', 'over 15% more than the next comparable'],
+  bargain: ['Bargain', 'at least 15% less than the next comparable'],
   usual: ['Usual price', 'anything between'],
 };
 
@@ -221,7 +221,7 @@ const LatestTable = ({ latest, now }: { latest: Bargain[]; now: number }) => (
             className="number"
             scope="col"
           >
-            Next as large
+            Next comparable
           </th>
           <th
             className="number"
@@ -282,7 +282,7 @@ const waitingText = (
 
   return saving === null
     ? text
-    : `${text} A bargain is typically ${formatPercent(saving * PERCENT)} cheaper than the next server as large.`;
+    : `${text} A bargain is typically ${formatPercent(saving * PERCENT)} cheaper than the next comparable server.`;
 };
 
 const Advice = ({ timing }: { timing: Omit<Timing, 'bargains'> }) => {
@@ -338,14 +338,14 @@ const AuctionTiming = ({ loaderData }: Route.ComponentProps) => {
     <>
       <PageHeader title="When to buy from the auction">
         Most auction servers barely change in price. What pays off is catching a
-        new listing that is far cheaper than anything else as large.
+        new listing that is far cheaper than anything comparable.
       </PageHeader>
 
       <Advice timing={timing} />
 
       <div className="grid gap-x-14 lg:grid-cols-[1fr_20rem]">
         <Section
-          intro="At least 15% cheaper than every server as large that has been on offer for over an hour."
+          intro="At least 15% cheaper than every comparable server that has been on offer for over an hour: the same CPU with as much memory and SSD space, or larger all round."
           title="Bargains right now"
         >
           <BargainList
@@ -384,21 +384,25 @@ const AuctionTiming = ({ loaderData }: Route.ComponentProps) => {
         intro="New bargains per hour recorded, by hour of the day in German time."
         title="When bargains appear"
       >
-        <Columns
-          columns={timing.hours.map((slot, hour) => ({
-            isMuted: slot.hours < 1,
-            label: hour % LABEL_EVERY === 0 ? hourText(hour) : undefined,
-            title: slotText(hourText(hour), slot),
-            tone: isBest(hour) ? 'good' : undefined,
-            value: perHour(slot),
-          }))}
-          title="New bargains per hour of the day"
-        />
+        {timing.recorded >= DAY && (
+          <Columns
+            columns={timing.hours.map((slot, hour) => ({
+              isMuted: slot.hours < 1,
+              label: hour % LABEL_EVERY === 0 ? hourText(hour) : undefined,
+              title: slotText(hourText(hour), slot),
+              tone: isBest(hour) ? 'good' : undefined,
+              value: perHour(slot),
+            }))}
+            title="New bargains per hour of the day"
+          />
+        )}
         {timing.recorded >= DAYS_FOR_HOURS * DAY ? (
           <WeekGrid week={timing.week} />
         ) : (
           <p className="mt-4 text-sm text-muted">
-            {`Only ${formatDuration(timing.recorded)} are recorded so far, so this says little yet. Weekdays are added after ${DAYS_FOR_HOURS} days.`}
+            {timing.recorded >= DAY
+              ? `Only ${formatDuration(timing.recorded)} are recorded so far, so this says little yet. Weekdays are added after ${DAYS_FOR_HOURS} days.`
+              : `The chart appears after one full day of records. There are ${formatDuration(timing.recorded)} so far.`}
           </p>
         )}
       </Section>
@@ -427,12 +431,12 @@ const AuctionTiming = ({ loaderData }: Route.ComponentProps) => {
             {`The auction is read every minute. Since ${formatDateTime(since)}, ${timing.judged} new servers could be compared. Servers already on offer then are left out, because nobody knows how long they had been there.`}
           </p>
           <p>
-            Each new server is compared with the cheapest other one on offer at
-            that moment with at least as many cores, as much memory and as much
-            storage, on drives at least as fast. That one must stay on offer for
-            at least an hour, or nobody would have time to choose it. Newer
-            cores can still be worth more than older ones. Servers with a GPU
-            are not compared.
+            Each new server is compared with the cheapest comparable one on
+            offer at that moment. Comparable means at least as much memory and
+            SSD space, with either the same CPU or at least as many cores and as
+            much storage in all. That one must stay on offer for at least an
+            hour, or nobody would have time to choose it. Servers with a GPU are
+            not compared.
           </p>
           <p>
             A server that is gone was most likely rented, but Hetzner can also
