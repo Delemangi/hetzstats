@@ -87,6 +87,8 @@ type Cpu = Route.ComponentProps['loaderData']['cpus'][number];
 const HEIGHT = 340;
 const MARGIN = { bottom: 34, left: 52, right: 16, top: 14 };
 const PRICE_TICKS = [50, 100, 200, 400, 800, 1_600];
+const LABEL_CHARACTER = 6.5;
+const LABEL_HEIGHT = 18;
 const SCORE_STEP = 5_000;
 
 const VENDOR = /^(?:AMD|Intel) /u;
@@ -115,6 +117,33 @@ const ValueChart = ({ cpus }: { cpus: Cpu[] }) => {
   const frontier = scored
     .filter(({ isFrontier }) => isFrontier)
     .toSorted((a, b) => a.price - b.price);
+  // Names are drawn for the fastest first, and left out where one would run
+  // into a name that is already there. Every point still names itself on hover.
+  const boxes: Array<{ left: number; right: number; top: number }> = [];
+  const labelled = new Set<string>();
+
+  for (const cpu of frontier.toReversed()) {
+    const isLeft = x(cpu.price) > width - 150;
+    const length = shortName(cpu.name).length * LABEL_CHARACTER;
+    const left = x(cpu.price) + (isLeft ? -9 - length : 9);
+    const box = { left, right: left + length, top: y(cpu.score) - 8 };
+
+    if (
+      boxes.some(
+        (other) =>
+          !(
+            box.left > other.right ||
+            box.right < other.left ||
+            Math.abs(box.top - other.top) > LABEL_HEIGHT
+          ),
+      )
+    ) {
+      continue;
+    }
+
+    boxes.push(box);
+    labelled.add(cpu.slug);
+  }
 
   return (
     <figure
@@ -192,7 +221,7 @@ const ValueChart = ({ cpus }: { cpus: Cpu[] }) => {
               strokeWidth="2"
             />
             <title>{`${cpu.name}: ${cpu.score.toLocaleString('en-GB')} points from ${formatEuro(cpu.price)}`}</title>
-            {cpu.isFrontier && (
+            {labelled.has(cpu.slug) && (
               <text
                 className="narrow fill-ink text-xs"
                 textAnchor={x(cpu.price) > width - 150 ? 'end' : 'start'}

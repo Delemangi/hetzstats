@@ -52,7 +52,7 @@ export const BargainList = ({
               </span>
               {server.nextPrice !== null && (
                 <span className="mt-1 block text-sm text-muted">
-                  next{' '}
+                  the next one costs{' '}
                   <Price
                     ipv4={server.ipv4Price}
                     net={server.nextPrice}

@@ -63,13 +63,20 @@ export const mainStorage = (
   return server.nvmeGb > 0 ? 'NVMe' : 'SATA SSD';
 };
 
+const SECONDS_PER_DAY = 86_400;
+
 // A listing that was gone within the hour was an exception, not what this
-// kind of server usually costs.
+// kind of server usually costs. Older records only know the day a server
+// appeared, so one of those has to outlast that day by an hour to count:
+// most of them were gone within minutes, at prices nobody can plan on.
 export const stoodLong = ({
   firstSeen,
   leftAt,
 }: Pick<MarketServer, 'firstSeen' | 'leftAt'>) =>
-  leftAt === null || leftAt - firstSeen >= SECONDS_PER_HOUR;
+  leftAt === null ||
+  leftAt - firstSeen >=
+    SECONDS_PER_HOUR +
+      (firstSeen % SECONDS_PER_DAY === 0 ? SECONDS_PER_DAY : 0);
 
 // The servers a usual price is taken from. `peers` must have stood long.
 export const pricedPeers = <T extends MarketServer>(peers: T[]) => {

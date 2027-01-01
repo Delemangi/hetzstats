@@ -185,12 +185,51 @@ const Doorway = ({
   </Link>
 );
 
+type SoldOut = { href: string; name: string; price: number };
+
+const CLOUD_IPV4 = 0.5;
+
+// The cheapest cloud type that would do but is sold out everywhere. Someone
+// who knows its price would otherwise think the answer is wrong.
+const soldOutFor = (
+  cloud: Array<{
+    id: string;
+    name: string;
+    offers: Array<{ available: null | number; priceMonthly: null | number }>;
+    specs: { cores?: number; diskGb?: number; ramGb?: number };
+  }>,
+  need: { cores: number; disk: number; ram: number },
+): null | SoldOut => {
+  const [cheapest] = cloud
+    .filter(
+      ({ offers, specs }) =>
+        (specs.cores ?? 0) >= need.cores &&
+        (specs.ramGb ?? 0) >= need.ram &&
+        (specs.diskGb ?? 0) >= need.disk &&
+        offers.length > 0 &&
+        offers.every(({ available }) => available !== 1),
+    )
+    .map(({ id, name, offers }) => ({
+      href: `/${id.replace(':', '/')}`,
+      name,
+      price: Math.min(
+        ...offers.map(({ priceMonthly }) => priceMonthly ?? Infinity),
+      ),
+    }))
+    .filter(({ price }) => Number.isFinite(price))
+    .toSorted((a, b) => a.price - b.price);
+
+  return cheapest ?? null;
+};
+
 const Answer = ({
   option,
   others,
+  soldOut,
 }: {
   option: RentalOption;
   others: RentalOption[];
+  soldOut: null | SoldOut;
 }) => (
   <div className="panel self-start">
     <p className="text-sm text-muted">Cheapest match</p>
@@ -244,6 +283,22 @@ const Answer = ({
     {(option.setup > 0 || others.some(({ setup }) => setup > 0)) && (
       <p className="mt-2 text-xs text-muted">
         Ranked by what a year costs, setup fee included.
+      </p>
+    )}
+    {soldOut !== null && (
+      <p className="mt-3 text-sm text-muted">
+        <Link
+          className="text-link"
+          to={soldOut.href}
+        >
+          {soldOut.name}
+        </Link>{' '}
+        would do for{' '}
+        <Price
+          ipv4={CLOUD_IPV4}
+          net={soldOut.price}
+        />
+        , but it is sold out everywhere. Its page can alert you when it is back.
       </p>
     )}
     <p className="mt-5">
@@ -330,6 +385,13 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
 
     return option === undefined ? [] : [option];
   });
+  const missed = soldOutFor(cloud, need);
+  const addressShare = settings.hasIpv4 ? 1 : 0;
+  const isMissedCheaper =
+    missed !== null &&
+    best !== undefined &&
+    missed.price + addressShare * CLOUD_IPV4 <
+      best.monthly + addressShare * best.ipv4;
   const newServers = options.filter(({ kind }) => kind === 'Dedicated');
   const auctionIpv4 = fromOf(options, 'Auction').ipv4;
   const cells = cloud.flatMap(({ offers }) => offers);
@@ -381,6 +443,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
             <Answer
               option={best}
               others={others}
+              soldOut={isMissedCheaper ? missed : null}
             />
           )}
         </div>

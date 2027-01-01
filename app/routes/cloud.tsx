@@ -134,7 +134,7 @@ const OfferCell = ({
             <s>{price}</s>
             {since !== undefined && (
               <span className="block text-xs">
-                {`for ${formatDuration(now - since)}`}
+                {`sold out for ${formatDuration(now - since)}`}
               </span>
             )}
           </span>
