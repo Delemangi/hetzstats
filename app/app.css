@@ -322,9 +322,27 @@
     width: min(20rem, calc(100vw - 2rem));
   }
 
+  /* One cabinet per price band. On wide screens they stand side by side and
+     fill from the bottom, so the row reads as a bar chart made of servers. */
+  .cabinet {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .cabinet-label {
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    order: -1;
+    width: 6.75rem;
+  }
+
   /* A rack stays dark in both themes, as the real ones are. The dots down
      both sides are the mounting holes of its rails. */
   .rack {
+    align-content: flex-start;
     background:
       radial-gradient(circle, #2f343b 1px, transparent 1.4px) 1px 5px / 6px 9px
         repeat-y,
@@ -336,74 +354,70 @@
     box-shadow:
       inset 0 0 0 1px #000,
       0 1px 0 rgb(255 255 255 / 4%);
-    container-type: inline-size;
-    display: grid;
-    gap: 2px;
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 3px;
     min-width: 0;
-    padding: 8px 7px;
+    padding: 7px 10px;
   }
 
   .unit {
-    --lamp: #7d8590;
+    --lamp: #8b929c;
 
     align-items: center;
-    background: linear-gradient(#353a42, #24282e);
-    border-radius: 3px;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
-    color: #eef0f2;
+    background: linear-gradient(#4a505a, #30353c);
+    border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%);
     display: flex;
-    gap: 5px;
-    height: 1.625rem;
-    min-width: 0;
-    overflow: hidden;
-    padding-inline: 6px;
+    height: 1.375rem;
+    padding-inline: 4px;
     position: relative;
     transition:
       background-color 180ms,
-      color 180ms,
       opacity 180ms;
-  }
-
-  .unit-empty {
-    background: #0e1012;
-    box-shadow: inset 0 0 0 1px #15181b;
+    width: 1.75rem;
   }
 
   .unit-lamp {
     background: var(--lamp);
     border-radius: 999px;
     flex-shrink: 0;
-    height: 6px;
-    width: 6px;
+    height: 4px;
+    width: 4px;
   }
 
-  .unit-size {
-    color: #a3aab4;
-    flex-shrink: 1;
-    font-size: 0.66rem;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-  }
+  @media (width >= 64rem) {
+    .cabinet {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
 
-  .unit-price {
-    font-size: 0.78rem;
-    font-weight: 500;
-    margin-inline-start: auto;
-    white-space: nowrap;
+    .cabinet-label {
+      order: 0;
+      text-align: center;
+      width: auto;
+    }
+
+    .rack {
+      flex-wrap: wrap-reverse;
+      min-height: 8rem;
+      padding: 8px 10px;
+    }
+
+    .unit {
+      height: 0.8125rem;
+      width: calc((100% - 9px) / 4);
+    }
   }
 
   /* Only what is worth a look gets colour: the rest stays metal. */
   .unit[data-state="good"] {
     --lamp: #4be3a4;
 
-    background: linear-gradient(#1f4a39, #163427);
-    box-shadow: inset 0 1px 0 rgb(75 227 164 / 28%);
-    color: #8df3c6;
-  }
-
-  .unit[data-state="good"] .unit-size {
-    color: #6fcfa6;
+    background: linear-gradient(#2f8f6a, #1f6a4d);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%);
   }
 
   .unit[data-state="good"] .unit-lamp {
@@ -418,13 +432,8 @@
   }
 
   .unit[data-fits="false"] {
-    background: #111316;
+    background: #15181b;
     box-shadow: none;
-    color: #4d535c;
-  }
-
-  .unit[data-fits="false"] .unit-size {
-    color: #3d4249;
   }
 
   .unit[data-fits="false"] .unit-lamp {
@@ -434,16 +443,15 @@
   }
 
   .unit[data-active="true"] {
-    background: linear-gradient(#4b525c, #363b44);
-    color: #fff;
+    background: linear-gradient(#7a828e, #5a616c);
     z-index: 1;
   }
 
   .unit[data-state="good"][data-active="true"] {
-    background: linear-gradient(#2a6450, #1e4636);
+    background: linear-gradient(#45c493, #2f9670);
   }
 
-  .unit[data-best="true"] {
+  .unit[data-best="true"][data-fits="true"] {
     outline: 2px solid #4be3a4;
     outline-offset: 1px;
     z-index: 2;
@@ -451,7 +459,7 @@
 
   /* The legend draws small slots, not dots, so it reads as the wall does. */
   .key {
-    background: linear-gradient(#353a42, #24282e);
+    background: linear-gradient(#4a505a, #30353c);
     border-radius: 2px;
     display: inline-block;
     height: 0.7rem;
@@ -471,7 +479,7 @@
   }
 
   .key-good {
-    background: linear-gradient(#1f4a39, #163427);
+    background: linear-gradient(#2f8f6a, #1f6a4d);
   }
 
   .key-good::before {
@@ -520,51 +528,6 @@
   @media (prefers-reduced-motion: reduce) {
     .unit .unit-lamp {
       animation: none !important;
-    }
-  }
-
-  /* The memory shows only where it fits beside the price. */
-  .unit[data-long="true"] .unit-size {
-    display: none;
-  }
-
-  @container (width < 5.4rem) {
-    .unit-size {
-      display: none;
-    }
-  }
-
-  @container (width < 4.25rem) {
-    .unit[data-long="true"] {
-      gap: 3px;
-      padding-inline: 4px;
-    }
-
-    .unit[data-long="true"] .unit-price {
-      font-size: 0.6rem;
-    }
-  }
-
-  /* Stacked racks have no use for blank slots. */
-  @media (width < 64rem) {
-    .unit-empty {
-      display: none;
-    }
-  }
-
-  @media (width < 40rem) {
-    .rack {
-      padding: 6px 7px;
-    }
-
-    .unit {
-      gap: 4px;
-      height: 1.3rem;
-      padding-inline: 5px;
-    }
-
-    .unit-price {
-      font-size: 0.72rem;
     }
   }
 

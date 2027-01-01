@@ -46,41 +46,35 @@ export const toRackUnit = (server: JudgedServer): RackUnit => ({
   verdict: server.guidance?.verdict ?? null,
 });
 
-export type Rack = {
-  // Only on the first rack of a location.
-  count: null | number;
-  location: string;
+export type Band = {
+  // Null for the first band, which has no lower end.
+  from: null | number;
+  // Null for the last band, which has no upper end.
+  to: null | number;
   units: RackUnit[];
 };
 
-const LOWEST = 12;
+const EDGES = [60, 80, 90, 100, 125, 150, 200, 300, 500];
 
-const fitHeight = (racksAt: (height: number) => number, limit: number) => {
-  let height = LOWEST;
+// Sorts servers into cabinets by what they cost, cheapest first in each. The
+// bands are narrow where most of the auction sits.
+export const toBands = (
+  units: RackUnit[],
+  priceOf: (unit: RackUnit) => number,
+): Band[] => {
+  const bands = [null, ...EDGES].map((from, index): Band => ({
+    from,
+    to: EDGES[index] ?? null,
+    units: [],
+  }));
 
-  while (racksAt(height) > limit) {
-    height += 1;
+  const cheapestFirst = units.toSorted((a, b) => priceOf(a) - priceOf(b));
+
+  for (const unit of cheapestFirst) {
+    const price = priceOf(unit);
+
+    bands[EDGES.filter((edge) => edge <= price).length]?.units.push(unit);
   }
 
-  return height;
-};
-
-// Fills racks from the top, one location after the other, largest first. They
-// are as tall as it takes to stand in one row of at most `limit`.
-export const toRacks = (units: RackUnit[], limit: number) => {
-  const groups = [...Map.groupBy(units, ({ location }) => location)].toSorted(
-    ([, a], [, b]) => b.length - a.length,
-  );
-  const racksAt = (slots: number) =>
-    groups.reduce((sum, [, group]) => sum + Math.ceil(group.length / slots), 0);
-  const height = groups.length > limit ? LOWEST : fitHeight(racksAt, limit);
-  const racks = groups.flatMap(([location, group]): Rack[] =>
-    Array.from({ length: Math.ceil(group.length / height) }, (_, index) => ({
-      count: index === 0 ? group.length : null,
-      location,
-      units: group.slice(index * height, (index + 1) * height),
-    })),
-  );
-
-  return { height, racks };
+  return bands;
 };

@@ -4,46 +4,26 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import type { Need } from '@/lib/market.ts';
-import type { Rack, RackUnit } from '@/lib/rack.ts';
+import type { Band, RackUnit } from '@/lib/rack.ts';
 
 import { cityOf } from '@/data/locations.ts';
 import { formatEuro } from '@/lib/format.ts';
 import { meetsNeed } from '@/lib/market.ts';
-import { toRacks } from '@/lib/rack.ts';
+import { toBands } from '@/lib/rack.ts';
 import { usePrice } from '@/lib/settings.ts';
 
 import { Age } from './age.tsx';
 import { Price } from './price.tsx';
 
-const MOST_RACKS = 12;
 const HOUR = 3_600;
 const CARD_WIDTH = 288;
 const CARD_GAP = 8;
-// From here a price fills the slot, and the memory has to go.
-const LONG_PRICE = 1_000;
-
-// Tailwind only ships classes it can read whole.
-const COLUMNS = [
-  '',
-  'lg:grid-cols-1',
-  'lg:grid-cols-2',
-  'lg:grid-cols-3',
-  'lg:grid-cols-4',
-  'lg:grid-cols-5',
-  'lg:grid-cols-6',
-  'lg:grid-cols-7',
-  'lg:grid-cols-8',
-  'lg:grid-cols-9',
-  'lg:grid-cols-10',
-  'lg:grid-cols-11',
-  'lg:grid-cols-12',
-];
 
 const LEGEND: Array<[className: string, text: string]> = [
   ['key key-good', 'Bargain or good price'],
   ['key key-soon', 'Listed in the last hour'],
   ['key key-best', 'Cheapest that fits'],
-  ['key key-off', 'Too small for what you need'],
+  ['key key-off', 'Too small, or elsewhere'],
 ];
 
 type Active = { left: number; top: number; unit: RackUnit };
@@ -96,7 +76,7 @@ const Card = ({
       </p>
       <p className="mt-0.5 text-sm text-muted">
         {unit.cores !== null && `${unit.cores} cores, `}
-        {unit.ramGb} GB, {unit.drives}
+        {unit.ramGb} GB, {unit.drives}, {cityOf(unit.location)}
       </p>
       <p className="mt-2 text-sm">
         <span className={`font-semibold ${tone}`}>{standing}</span>
@@ -127,8 +107,26 @@ const Card = ({
   );
 };
 
-// The whole auction as server racks, one cabinet row per location. What does
-// not fit the need goes dark.
+const bandName = ({ from, to }: Band) => {
+  if (from === null) {
+    return `under ${formatEuro(to ?? 0)}`;
+  }
+
+  return to === null
+    ? `${formatEuro(from)} or more`
+    : `${formatEuro(from)} to ${formatEuro(to)}`;
+};
+
+const countText = (lit: number, total: number) => {
+  if (total === 0) {
+    return 'none';
+  }
+
+  return lit === total ? `${total}` : `${lit} of ${total}`;
+};
+
+// The whole auction as a row of cabinets, one per price band, each filled from
+// the bottom with one sled per server. What does not fit the need goes dark.
 export const RackWall = ({
   bestHref,
   need,
@@ -144,12 +142,25 @@ export const RackWall = ({
   const wallRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<Active | null>(null);
   const [isTouch, setIsTouch] = useState(false);
-  const { height, racks } = useMemo(() => toRacks(units, MOST_RACKS), [units]);
-  const rooms = useMemo(
-    () => [...Map.groupBy(racks, ({ location }: Rack) => location)],
-    [racks],
+  const [city, setCity] = useState<null | string>(null);
+  const bands = useMemo(
+    () => toBands(units, ({ ipv4, price }) => toShown(price, ipv4)),
+    [toShown, units],
   );
-  const fitting = units.filter((unit) => meetsNeed(unit, need)).length;
+  const cities = useMemo(
+    () =>
+      [...Map.groupBy(units, ({ location }) => location)].toSorted(
+        ([, a], [, b]) => b.length - a.length,
+      ),
+    [units],
+  );
+  const isLit = (unit: RackUnit) =>
+    meetsNeed(unit, need) && (city === null || unit.location === city);
+  const inCity = units.filter(
+    ({ location }) => city === null || location === city,
+  );
+  const lit = inCity.filter((unit) => meetsNeed(unit, need)).length;
+  const where = city === null ? '' : ` in ${cityOf(city)}`;
 
   const show = (element: HTMLElement, unit: RackUnit) => {
     const frame = wallRef.current?.getBoundingClientRect();
@@ -186,11 +197,11 @@ export const RackWall = ({
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
         <p aria-live="polite">
-          <strong className="num text-lg font-medium">{fitting}</strong>
+          <strong className="num text-lg font-medium">{lit}</strong>
           <span className="text-muted">
-            {` of ${units.length} auction servers fit what you need`}
+            {` of ${inCity.length} auction servers${where} fit what you need`}
           </span>
         </p>
         <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
@@ -203,102 +214,99 @@ export const RackWall = ({
               {text}
             </li>
           ))}
-          <li className="max-lg:hidden">
-            <span className="num text-xs">64</span> is GB of memory
-          </li>
         </ul>
       </div>
+      <div className="mb-5 flex flex-wrap gap-2">
+        <button
+          aria-pressed={city === null}
+          className="chip"
+          onClick={() => {
+            setCity(null);
+          }}
+          type="button"
+        >
+          Everywhere <span className="num text-muted">{units.length}</span>
+        </button>
+        {cities.map(([location, group]) => (
+          <button
+            aria-pressed={city === location}
+            className="chip"
+            key={location}
+            onClick={() => {
+              setCity(city === location ? null : location);
+            }}
+            type="button"
+          >
+            {cityOf(location)}{' '}
+            <span className="num text-muted">
+              {group.length}
+              <span className="max-sm:hidden">
+                , from{' '}
+                {formatEuro(
+                  Math.min(
+                    ...group.map(({ ipv4, price }) => toShown(price, ipv4)),
+                  ),
+                )}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
       <div
-        className="relative flex flex-wrap gap-x-5 gap-y-7"
+        className="relative grid gap-1.5 lg:grid-cols-10"
         onMouseLeave={() => {
           setActive(null);
         }}
         ref={wallRef}
       >
-        {rooms.map(([location, group]) => {
-          const all = group.flatMap(({ units: inRack }) => inRack);
+        {bands.map((band) => (
+          <section
+            aria-label={bandName(band)}
+            className={`cabinet ${band.units.length === 0 ? 'max-lg:hidden' : ''}`}
+            key={band.from ?? 0}
+          >
+            <div className="rack">
+              {band.units.map((unit) => (
+                <Link
+                  aria-label={`${unit.cpu}, ${unit.ramGb} GB, ${formatEuro(toShown(unit.price, unit.ipv4))} per month`}
+                  className="unit"
+                  data-active={active?.unit.id === unit.id}
+                  data-best={bestHref === `/auction/${unit.id}`}
+                  data-fits={isLit(unit)}
+                  data-soon={
+                    unit.listedAt !== null && now - unit.listedAt < HOUR
+                  }
+                  data-state={
+                    unit.isBargain || unit.verdict === 'good' ? 'good' : 'usual'
+                  }
+                  key={unit.id}
+                  onClick={(event) => {
+                    onTap(event, unit);
+                  }}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType !== 'mouse') {
+                      return;
+                    }
 
-          return (
-            <section
-              aria-label={cityOf(location)}
-              className="min-w-0 max-lg:basis-full lg:basis-0"
-              key={location}
-              style={{ flexGrow: group.length }}
-            >
-              <h3 className="mb-2 text-base leading-tight">
-                {cityOf(location)}{' '}
-                <span className="num font-normal text-muted">{all.length}</span>
-                <span className="block text-sm font-normal text-muted">
-                  from{' '}
-                  {formatEuro(
-                    Math.min(
-                      ...all.map(({ ipv4, price }) => toShown(price, ipv4)),
-                    ),
-                  )}
-                </span>
-              </h3>
-              <div
-                className={`grid grid-cols-4 items-start gap-1.5 sm:grid-cols-6 ${COLUMNS[group.length] ?? ''}`}
-              >
-                {group.map(({ units: inRack }) => (
-                  <div
-                    className="rack"
-                    key={inRack[0]?.id}
-                  >
-                    {inRack.map((unit) => (
-                      <Link
-                        aria-label={`${unit.cpu}, ${unit.ramGb} GB, ${formatEuro(toShown(unit.price, unit.ipv4))} per month`}
-                        className="unit"
-                        data-active={active?.unit.id === unit.id}
-                        data-best={bestHref === `/auction/${unit.id}`}
-                        data-fits={meetsNeed(unit, need)}
-                        data-long={toShown(unit.price, unit.ipv4) >= LONG_PRICE}
-                        data-soon={
-                          unit.listedAt !== null && now - unit.listedAt < HOUR
-                        }
-                        data-state={
-                          unit.isBargain || unit.verdict === 'good'
-                            ? 'good'
-                            : 'usual'
-                        }
-                        key={unit.id}
-                        onClick={(event) => {
-                          onTap(event, unit);
-                        }}
-                        onPointerEnter={(event) => {
-                          if (event.pointerType !== 'mouse') {
-                            return;
-                          }
-
-                          setIsTouch(false);
-                          show(event.currentTarget, unit);
-                        }}
-                        // The auction page lists the same servers for keyboards.
-                        tabIndex={-1}
-                        to={`/auction/${unit.id}`}
-                      >
-                        <span className="unit-lamp" />
-                        <span className="unit-size num">{unit.ramGb}</span>
-                        <span className="unit-price num">
-                          {formatEuro(toShown(unit.price, unit.ipv4))}
-                        </span>
-                      </Link>
-                    ))}
-                    {Array.from(
-                      { length: height - inRack.length },
-                      (_, index) => (
-                        <span
-                          className="unit unit-empty"
-                          key={index}
-                        />
-                      ),
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          );
-        })}
+                    setIsTouch(false);
+                    show(event.currentTarget, unit);
+                  }}
+                  // The auction page lists the same servers for keyboards.
+                  tabIndex={-1}
+                  to={`/auction/${unit.id}`}
+                >
+                  <span className="unit-lamp" />
+                </Link>
+              ))}
+            </div>
+            <p className="cabinet-label">
+              <span className="block whitespace-nowrap">{bandName(band)}</span>
+              <span className="num block text-muted">
+                {countText(band.units.filter(isLit).length, band.units.length)}
+              </span>
+            </p>
+          </section>
+        ))}
         {active !== null && (
           <Card
             active={active}
