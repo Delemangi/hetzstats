@@ -5,6 +5,8 @@ export const apiResponse = (body: unknown, status = 200) =>
       'Access-Control-Allow-Origin': '*',
       'Cache-Control':
         status === 200 ? 'public, max-age=60, s-maxage=60' : 'no-store',
+      // The pages are what belongs in a search result, not their data.
+      'X-Robots-Tag': 'noindex',
     },
     status,
   });

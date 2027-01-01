@@ -8,10 +8,12 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
 } from 'react-router';
 
 import type { Route } from './+types/root';
 
+import { canonicalOf, SITE, structuredData } from './lib/seo.ts';
 import './app.css';
 
 // Runs before the first paint, so a saved theme never flashes.
@@ -27,31 +29,81 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
-export const Layout = ({ children }: { children: ReactNode }) => (
-  <html
-    lang="en"
-    suppressHydrationWarning
-  >
-    <head>
-      <meta charSet="utf-8" />
-      <meta
-        content="width=device-width, initial-scale=1"
-        name="viewport"
-      />
-      {/* The site has its own dark theme, and Dark Reader hides the charts. */}
-      <meta name="darkreader-lock" />
-      {/* eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- a constant, no user input */}
-      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      <Meta />
-      <Links />
-    </head>
-    <body>
-      {children}
-      <ScrollRestoration />
-      <Scripts />
-    </body>
-  </html>
-);
+export const Layout = ({ children }: { children: ReactNode }) => {
+  const { pathname } = useLocation();
+  const data = structuredData(pathname);
+
+  return (
+    <html
+      lang="en"
+      suppressHydrationWarning
+    >
+      <head>
+        <meta charSet="utf-8" />
+        <meta
+          content="width=device-width, initial-scale=1"
+          name="viewport"
+        />
+        {/* The site has its own dark theme, and Dark Reader hides the charts. */}
+        <meta name="darkreader-lock" />
+        {/* eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- a constant, no user input */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <Meta />
+        <link
+          href={canonicalOf(pathname)}
+          rel="canonical"
+        />
+        <meta
+          content={canonicalOf(pathname)}
+          property="og:url"
+        />
+        <meta
+          content="website"
+          property="og:type"
+        />
+        <meta
+          content="Hetzstats"
+          property="og:site_name"
+        />
+        <meta
+          content={`${SITE}/og.png`}
+          property="og:image"
+        />
+        <meta
+          content="1200"
+          property="og:image:width"
+        />
+        <meta
+          content="630"
+          property="og:image:height"
+        />
+        <meta
+          content="summary_large_image"
+          name="twitter:card"
+        />
+        <meta
+          content="#0c0d0f"
+          name="theme-color"
+        />
+        {data !== null && (
+          <script
+            // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- built from the path, with < escaped
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(data).replaceAll('<', String.raw`\u003c`),
+            }}
+            type="application/ld+json"
+          />
+        )}
+        <Links />
+      </head>
+      <body>
+        {children}
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+};
 
 const RETRIES_KEY = 'hetzstats-retries';
 

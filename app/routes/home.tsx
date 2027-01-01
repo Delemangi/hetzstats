@@ -46,6 +46,15 @@ export const meta: Route.MetaFunction = () => [
       'Find the cheapest Hetzner cloud, dedicated or auction server for what you need, and see whether its price is good.',
     name: 'description',
   },
+  {
+    content: 'Hetzstats: Hetzner prices, stock and auction history',
+    property: 'og:title',
+  },
+  {
+    content:
+      'Find the cheapest Hetzner cloud, dedicated or auction server for what you need, and see whether its price is good.',
+    property: 'og:description',
+  },
 ];
 
 export const shouldRevalidate = (change: ShouldRevalidateFunctionArgs) =>
