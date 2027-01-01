@@ -117,10 +117,6 @@
   font-stretch: 82%;
   letter-spacing: -0.04em;
   white-space: nowrap;
-
-  & & {
-    font-size: 1em;
-  }
 }
 
 @utility best {
@@ -136,10 +132,6 @@
   border-radius: 6px;
   min-height: 2.4rem;
   padding-inline: 0.7rem;
-
-  &:hover {
-    border-color: var(--muted);
-  }
 }
 
 /* Runs to both edges of the window, with the holes of a rack door. */
@@ -150,8 +142,22 @@
   margin-inline: calc(50% - 50vw);
   padding-inline: calc(50vw - 50%);
   position: relative;
+}
 
-  &::before {
+/* The parts of the utilities above that reach past the element itself. They
+   are plain rules because the code scanner reads nesting in a utility as a
+   mistake. */
+@layer utilities {
+  /* A figure inside a figure keeps the size of the outer one. */
+  .num .num {
+    font-size: 1em;
+  }
+
+  .field:hover {
+    border-color: var(--muted);
+  }
+
+  .band::before {
     background-image: radial-gradient(var(--vent) 1.5px, transparent 1.7px);
     background-size: 11px 11px;
     content: "";

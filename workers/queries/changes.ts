@@ -36,10 +36,10 @@ export const loadChanges = async (
   database: Database,
   options: {
     fields: string[];
-    kind?: ProductKind | undefined;
+    kind?: ProductKind;
     limit: number;
-    productId?: string | undefined;
-    since?: number | undefined;
+    productId?: string;
+    since?: number;
   },
 ): Promise<ChangeEvent[]> => {
   const { fields, kind, limit, productId, since } = options;

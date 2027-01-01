@@ -117,11 +117,12 @@ const ValueChart = ({ cpus }: { cpus: Cpu[] }) => {
     .toSorted((a, b) => a.price - b.price);
 
   return (
-    <div ref={ref}>
+    <figure
+      aria-label="Geekbench score against the cheapest price of each CPU"
+      ref={ref}
+    >
       <svg
-        aria-label="Geekbench score against the cheapest price of each CPU"
         height={HEIGHT}
-        role="group"
         width={width}
       >
         {Array.from({ length: top / SCORE_STEP + 1 }, (_, step) => (
@@ -215,7 +216,7 @@ const ValueChart = ({ cpus }: { cpus: Cpu[] }) => {
           Up is faster, left is cheaper. Prices are on a scale that doubles.
         </span>
       </p>
-    </div>
+    </figure>
   );
 };
 
