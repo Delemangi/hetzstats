@@ -31,6 +31,7 @@ import {
 
 import type { Route } from './+types/auction-market';
 
+const SCALE_SHARE = 0.95;
 const PERIODS = [7, 30, 90, 365];
 const DEFAULT_PERIOD = 30;
 const SHOWN_EXITS = 12;
@@ -115,9 +116,15 @@ const RangeTable = ({
     ...slice,
     summary: summarize(slice.servers.map(({ price }) => price)),
   }));
+  // A handful of very dear servers would squeeze every other bar into a
+  // tick, so the scale ends where 95% of the prices do.
+  const prices = rows
+    .flatMap(({ servers }) => servers.map(({ price }) => price))
+    .toSorted((a, b) => a - b);
+  const highest = prices.at(-1) ?? 1;
   const scale = {
-    high: Math.max(...rows.map(({ summary }) => summary.max)),
-    low: Math.min(...rows.map(({ summary }) => summary.min)),
+    high: prices[Math.floor((prices.length - 1) * SCALE_SHARE)] ?? highest,
+    low: prices[0] ?? 1,
   };
 
   return (
@@ -154,6 +161,7 @@ const RangeTable = ({
                 </span>
                 <span>
                   <Price net={scale.high} />
+                  {scale.high < highest && ' or more'}
                 </span>
               </span>
             </th>

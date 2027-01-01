@@ -39,7 +39,8 @@ const Prices = ({ loaderData }: Route.ComponentProps) => {
       <PageHeader title="What to pay in the auction">
         The usual price is the median for that CPU and RAM size over the last 30
         days. A good price is in the cheapest quarter and at least 5% below
-        usual. The dot is the cheapest one on offer now.
+        usual, or 15% below usual wherever it falls. The dot is the cheapest one
+        on offer now.
       </PageHeader>
 
       <label className="mb-4 block max-w-xs">

@@ -152,6 +152,15 @@ describe('buildPriceGuide', () => {
   });
 });
 
+describe('judge', () => {
+  it('calls a price far below the median good, whatever the cheapest quarter', () => {
+    const summary = summarize([52, 60, 125, 126, 130, 131, 138]);
+
+    expect(judge(69, summary)).toBe('good');
+    expect(judge(120, summary)).toBe('usual');
+  });
+});
+
 describe('guideFromDays', () => {
   const DAY = 86_400;
   const days = (count: number) =>

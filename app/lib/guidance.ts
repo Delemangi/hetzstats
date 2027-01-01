@@ -48,6 +48,7 @@ type ExitPattern = {
 // Below this many servers a median says more about luck than about price.
 export const MIN_PEERS = 6;
 const GOOD_SHARE = 0.95;
+const FAR_BELOW = 0.85;
 const USUAL_TOLERANCE = 1.05;
 const SECONDS_PER_HOUR = 3_600;
 
@@ -141,9 +142,11 @@ const TIERS: Tier[] = [
   },
 ];
 
-// In the cheapest quarter, and by more than a euro or two.
+// In the cheapest quarter, and by more than a euro or two. Far below the
+// median is good too: where prices fall into a cheap and a dear group, the
+// cheapest quarter alone would ask for a record low.
 export const goodPrice = ({ median, p25 }: Summary) =>
-  Math.min(p25, median * GOOD_SHARE);
+  Math.max(Math.min(p25, median * GOOD_SHARE), median * FAR_BELOW);
 
 export const judge = (price: number, summary: Summary): Verdict => {
   if (price <= goodPrice(summary)) {

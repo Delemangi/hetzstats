@@ -375,7 +375,7 @@ const AuctionTiming = ({ loaderData }: Route.ComponentProps) => {
 
       <div className="grid gap-x-14 lg:grid-cols-[1fr_20rem]">
         <Section
-          intro="At least 15% cheaper than every comparable server that has been on offer for over an hour: the same CPU with as much memory, or larger all round."
+          intro="At least 15% cheaper than every comparable server on offer for over an hour, and no dearer than servers like it usually are."
           title="Bargains right now"
         >
           <BargainList
@@ -407,7 +407,17 @@ const AuctionTiming = ({ loaderData }: Route.ComponentProps) => {
         intro="Share of new servers that had left the auction, by how their first price compared."
         title="How quickly servers go"
       >
-        <SpeedTable speeds={timing.speeds} />
+        {timing.speeds.some(
+          ({ gone, halfLife }) =>
+            halfLife !== null || gone.some((share) => share !== null),
+        ) ? (
+          <SpeedTable speeds={timing.speeds} />
+        ) : (
+          <p className="text-muted">
+            Too few new servers have been timed so far. The table appears once
+            enough of them have been watched for a while.
+          </p>
+        )}
       </Section>
 
       <Section

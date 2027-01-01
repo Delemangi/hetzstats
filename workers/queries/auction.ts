@@ -33,15 +33,20 @@ const judgeWith = (
     const nextPrice = alternativeTo(server, now);
     const lows = daily.get(server.configKey) ?? [];
 
+    const guidance = guideFromDays(
+      server.price,
+      lows,
+      guide(server, market, trackingSince),
+    );
+
     return {
       ...server,
-      guidance: guideFromDays(
-        server.price,
-        lows,
-        guide(server, market, trackingSince),
-      ),
+      guidance,
       isAgeKnown: server.firstSeen > trackingSince,
-      isBargain: isBargain(server.price, nextPrice),
+      // Cheaper than what is left on offer is no bargain when servers like
+      // it usually go for less.
+      isBargain:
+        isBargain(server.price, nextPrice) && guidance?.verdict !== 'high',
       nextPrice,
       trend: toTrend(lows, server.price, now),
     };

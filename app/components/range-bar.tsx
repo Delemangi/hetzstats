@@ -26,7 +26,9 @@ export const RangeBar = ({
   const low = scale?.low ?? Math.min(summary.min, price ?? summary.min);
   const high = scale?.high ?? Math.max(summary.max, price ?? summary.max);
   const span = Math.log(high / low) || 1;
-  const at = (value: number) => (Math.log(value / low) / span) * PERCENT;
+  // A price beyond a shared scale stops at its end.
+  const at = (value: number) =>
+    Math.min(PERCENT, Math.max(0, (Math.log(value / low) / span) * PERCENT));
   const between = (from: number, to: number) => ({
     left: `${at(from)}%`,
     width: `max(2px, ${at(to) - at(from)}%)`,

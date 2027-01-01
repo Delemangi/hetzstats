@@ -79,7 +79,7 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
     deals: auction
       .filter(
         ({ guidance }) =>
-          guidance?.isSameCpu === true && guidance.difference < 0,
+          guidance?.isSameCpu === true && guidance.verdict === 'good',
       )
       .toSorted(
         (a, b) => (a.guidance?.difference ?? 0) - (b.guidance?.difference ?? 0),
@@ -370,7 +370,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
               When to buy
             </Link>
           }
-          intro="At least 15% cheaper than every comparable server that has been on offer for over an hour: the same CPU with as much memory, or larger all round."
+          intro="At least 15% cheaper than every comparable server on offer for over an hour, and no dearer than servers like it usually are."
           title="Bargains right now"
         >
           <BargainList

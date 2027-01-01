@@ -20,6 +20,7 @@ import {
 } from '@/lib/format.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
 import { usePrice } from '@/lib/settings.ts';
+import { isBargain } from '@/lib/timing.ts';
 import { loadAuctionServer } from '~/queries/auction.ts';
 import { currentTime, databaseOf, DAY } from '~/queries/shared.ts';
 
@@ -140,6 +141,20 @@ const ConfigHistory = ({
   );
 };
 
+const CheapestNote = ({ server }: { server: JudgedServer }) =>
+  server.isBargain ||
+  server.leftAt !== null ||
+  !isBargain(server.price, server.nextPrice) ? null : (
+    <p className="mb-5 max-w-prose border-b border-line pb-5">
+      Still cheaper than anything comparable on offer: the next one costs{' '}
+      <Price
+        ipv4={server.ipv4Price}
+        net={server.nextPrice ?? 0}
+      />
+      . Servers like this one have gone for less, though.
+    </p>
+  );
+
 const BargainNote = ({ server }: { server: JudgedServer }) =>
   !server.isBargain || server.nextPrice === null ? null : (
     <p className="mb-5 max-w-prose border-b border-line pb-5">
@@ -219,6 +234,7 @@ const AuctionServer = ({ loaderData }: Route.ComponentProps) => {
 
         <div className="panel">
           <BargainNote server={server} />
+          <CheapestNote server={server} />
           <Judgement server={server} />
         </div>
       </div>
