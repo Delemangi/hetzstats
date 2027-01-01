@@ -129,11 +129,13 @@ const About = ({ loaderData }: Route.ComponentProps) => (
 
     <Section title="Privacy">
       <p className="max-w-prose">
-        There are no accounts, cookies or trackers. Your VAT, IPv4 and theme
-        choices and the auction servers you star stay in your browser. If you
-        switch on an alert, the address your browser gives for notifications is
-        stored with the search, and deleted when you switch it off. It names
-        neither you nor your device.
+        There are no accounts, cookies or adverts. Visits are counted with
+        Cloudflare Web Analytics, which sets no cookie and keeps nothing in your
+        browser to recognise you by. Your VAT, IPv4 and theme choices and the
+        auction servers you star stay in your browser. If you switch on an
+        alert, the address your browser gives for notifications is stored with
+        the search, and deleted when you switch it off. It names neither you nor
+        your device.
       </p>
     </Section>
     <Section title="Source code">
