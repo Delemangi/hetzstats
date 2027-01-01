@@ -19,6 +19,8 @@ const MOST_RACKS = 12;
 const HOUR = 3_600;
 const CARD_WIDTH = 288;
 const CARD_GAP = 8;
+// From here a price fills the slot, and the memory has to go.
+const LONG_PRICE = 1_000;
 
 // Tailwind only ships classes it can read whole.
 const COLUMNS = [
@@ -236,7 +238,7 @@ export const RackWall = ({
                 </span>
               </h3>
               <div
-                className={`grid grid-cols-4 items-start gap-1.5 sm:grid-cols-8 ${COLUMNS[group.length] ?? ''}`}
+                className={`grid grid-cols-4 items-start gap-1.5 sm:grid-cols-6 ${COLUMNS[group.length] ?? ''}`}
               >
                 {group.map(({ units: inRack }) => (
                   <div
@@ -250,6 +252,7 @@ export const RackWall = ({
                         data-active={active?.unit.id === unit.id}
                         data-best={bestHref === `/auction/${unit.id}`}
                         data-fits={meetsNeed(unit, need)}
+                        data-long={toShown(unit.price, unit.ipv4) >= LONG_PRICE}
                         data-soon={
                           unit.listedAt !== null && now - unit.listedAt < HOUR
                         }
