@@ -53,7 +53,7 @@ describe('alternativeFinder', () => {
     expect(find(target, at)).toBe(90);
   });
 
-  it('counts the same CPU with fewer drives, if they are as fast', () => {
+  it('counts the same CPU with fewer drives, if it has an SSD too', () => {
     const mixed = server(1, { firstSeen: at, hddGb: 2_000, price: 45 });
     const find = alternativeFinder([
       mixed,

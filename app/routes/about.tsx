@@ -96,7 +96,7 @@ const About = ({ loaderData }: Route.ComponentProps) => (
         </li>
         <li>
           The usual price is the median of similar auction servers from the last
-          90 days. A good price is in the cheapest quarter and at least 5% below
+          30 days. A good price is in the cheapest quarter and at least 5% below
           usual. If a CPU is too rare, servers with the same number of cores are
           used, and the page says so.
         </li>

@@ -11,6 +11,8 @@ import { auctionServers } from '../db/schema.ts';
 
 export const DAY = 86_400;
 export const MARKET_DAYS = 90;
+// What a usual price is taken from.
+export const GUIDE_DAYS = 30;
 
 export const databaseOf = (context: Readonly<RouterContextProvider>) =>
   createDatabase(context.get(cloudflareContext).env.DB);
@@ -20,7 +22,8 @@ export const currentTime = () => Math.floor(Date.now() / 1_000);
 const MARKET_CACHE_SECONDS = 300;
 let cachedMarket: null | { at: number; servers: MarketServer[] } = null;
 
-// Every auction server of the last 90 days, kept in memory for 5 minutes.
+// Every auction server of the last 30 days, kept in memory for 5 minutes.
+// Older ones say little about today's prices, which drift over a quarter.
 export const loadMarket = async (
   database: Database,
   now: number,
@@ -54,7 +57,7 @@ export const loadMarket = async (
     .where(
       or(
         isNull(auctionServers.leftAt),
-        gt(auctionServers.leftAt, now - MARKET_DAYS * DAY),
+        gt(auctionServers.leftAt, now - GUIDE_DAYS * DAY),
       ),
     );
 
@@ -71,6 +74,19 @@ export const loadTrackingStart = async (database: Database, now: number) => {
     .from(auctionServers)
     .orderBy(asc(auctionServers.firstSeen))
     .limit(1)
+    .get();
+
+  return first?.at ?? now;
+};
+
+// When listings began to be timed to the minute. History from before that
+// only knows the day a server appeared, which says nothing about the hour
+// or about listings that were gone within minutes.
+export const loadPreciseStart = async (database: Database, now: number) => {
+  const first = await database
+    .select({ at: sql<null | number>`min(${auctionServers.firstSeen})` })
+    .from(auctionServers)
+    .where(sql`${auctionServers.firstSeen} % ${DAY} != 0`)
     .get();
 
   return first?.at ?? now;

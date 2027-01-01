@@ -37,10 +37,10 @@ const withSize = <T extends Sized>(server: T) => ({
 });
 
 // The cheapest server on offer at a time that could be taken instead: one
-// with at least as much memory and SSD space, and either the same CPU or at
-// least as many cores and as much storage in all. Without the same-CPU case,
-// an unusual mix of drives would only be compared with far larger servers
-// and look cheaper than it is.
+// with the same CPU, at least as much memory and an SSD if this one has one,
+// or one at least as large in cores, memory and drives, with drives at least
+// as fast. Without the same-CPU case, an unusual mix of drives would only be
+// compared with far larger servers and look cheaper than it is.
 export const alternativeFinder = (market: MarketServer[]) => {
   const sized = market
     .map(withSize)
@@ -76,12 +76,13 @@ export const alternativeFinder = (market: MarketServer[]) => {
                 other.server.leftAt - other.server.firstSeen >=
                   STANDING_AFTER) &&
             other.server.ramGb >= target.ramGb &&
-            other.server.nvmeGb >= target.nvmeGb &&
-            other.ssdGb >= wanted.ssdGb &&
             ((other.server.cpuSlug === target.cpuSlug &&
-              other.server.cpuCount === target.cpuCount) ||
+              other.server.cpuCount === target.cpuCount &&
+              (wanted.ssdGb === 0 || other.ssdGb > 0)) ||
               (other.cores !== null &&
                 other.cores >= cores &&
+                other.server.nvmeGb >= target.nvmeGb &&
+                other.ssdGb >= wanted.ssdGb &&
                 other.totalGb >= wanted.totalGb)),
         )?.server.price ?? null);
   };

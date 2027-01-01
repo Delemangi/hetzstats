@@ -61,7 +61,7 @@ const Judgement = ({ server }: { server: JudgedServer }) => {
       <h2 className="text-xl">Too few similar servers to compare</h2>
       <p className="mt-2 text-muted">
         A price is only judged against at least six similar servers seen in the
-        last 90 days.
+        last 30 days.
       </p>
     </>
   ) : (

@@ -370,7 +370,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
               When to buy
             </Link>
           }
-          intro="At least 15% cheaper than every comparable server that has been on offer for over an hour: the same CPU with as much memory and SSD space, or larger all round."
+          intro="At least 15% cheaper than every comparable server that has been on offer for over an hour: the same CPU with as much memory, or larger all round."
           title="Bargains right now"
         >
           <BargainList

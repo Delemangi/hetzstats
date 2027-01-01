@@ -237,7 +237,7 @@ export const toTrend = (lows: DailyLow[], price: number, now: number) => {
   );
 };
 
-// Compares a server with similar ones from the last 90 days. The price at
+// Compares a server with similar ones from the last 30 days. The price at
 // which servers left is the best sign of what people pay, so those are used
 // alone once there are enough of them.
 export const guide = (

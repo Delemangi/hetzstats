@@ -35,7 +35,7 @@ import {
   databaseOf,
   DAY,
   loadMarket,
-  loadTrackingStart,
+  loadPreciseStart,
   MARKET_DAYS,
 } from '~/queries/shared.ts';
 
@@ -60,7 +60,7 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
   const [auction, market, start] = await Promise.all([
     loadAuction(database, now),
     loadMarket(database, now),
-    loadTrackingStart(database, now),
+    loadPreciseStart(database, now),
   ]);
   const since = Math.max(start, now - MARKET_DAYS * DAY);
   const { bargains, ...timing } = analyzeTiming(market, since, now);
@@ -375,7 +375,7 @@ const AuctionTiming = ({ loaderData }: Route.ComponentProps) => {
 
       <div className="grid gap-x-14 lg:grid-cols-[1fr_20rem]">
         <Section
-          intro="At least 15% cheaper than every comparable server that has been on offer for over an hour: the same CPU with as much memory and SSD space, or larger all round."
+          intro="At least 15% cheaper than every comparable server that has been on offer for over an hour: the same CPU with as much memory, or larger all round."
           title="Bargains right now"
         >
           <BargainList
@@ -462,11 +462,11 @@ const AuctionTiming = ({ loaderData }: Route.ComponentProps) => {
           </p>
           <p>
             Each new server is compared with the cheapest comparable one on
-            offer at that moment. Comparable means at least as much memory and
-            SSD space, with either the same CPU or at least as many cores and as
-            much storage in all. That one must stay on offer for at least an
-            hour, or nobody would have time to choose it. Servers with a GPU are
-            not compared.
+            offer at that moment. Comparable means the same CPU with at least as
+            much memory, or at least as many cores, as much memory and as much
+            storage on drives at least as fast. That one must stay on offer for
+            at least an hour, or nobody would have time to choose it. Servers
+            with a GPU are not compared.
           </p>
           <p>
             A server that is gone was most likely rented, but Hetzner can also
