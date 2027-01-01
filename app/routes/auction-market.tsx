@@ -540,7 +540,7 @@ const Market = ({ loaderData }: Route.ComponentProps) => {
           />
           <HistoryPanel
             format={(value) => String(Math.round(value))}
-            from={from}
+            from={Math.max(from, timedSince)}
             isStepped={false}
             series={['fsn1', 'nbg1', 'hel1'].map((key, index) => ({
               color: index + 1,
