@@ -5,7 +5,7 @@ import { PriceHistory } from '@/components/price-history.tsx';
 import { Price } from '@/components/price.tsx';
 import { StockStrip } from '@/components/stock-strip.tsx';
 import { cityOf } from '@/data/locations.ts';
-import { formatDate, formatGb, formatPrice } from '@/lib/format.ts';
+import { formatDate, formatGb } from '@/lib/format.ts';
 import { alternativesTo } from '@/lib/market.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
 import { loadChanges, PRICE_FIELDS, STOCK_FIELDS } from '~/queries/changes.ts';
@@ -168,7 +168,10 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
                     />
                   </td>
                   <td>
-                    <Price net={offer.priceHourly ?? 0} />
+                    <Price
+                      isExact
+                      net={offer.priceHourly ?? 0}
+                    />
                   </td>
                   <td>
                     {offer.priceHourly === null
@@ -179,9 +182,13 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
                     {offer.trafficTb === null ? '' : `${offer.trafficTb} TB`}
                   </td>
                   <td>
-                    {offer.trafficPrice === null
-                      ? ''
-                      : `${formatPrice(offer.trafficPrice)} per TB`}
+                    {offer.trafficPrice === null ? (
+                      ''
+                    ) : (
+                      <>
+                        <Price net={offer.trafficPrice} /> per TB
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

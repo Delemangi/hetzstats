@@ -28,14 +28,20 @@ const judgeWith = (
   daily: Map<string, DailyLow[]>,
 ) => {
   const alternativeTo = alternativeFinder(market);
+  const ofConfig = Map.groupBy(market, ({ configKey }) => configKey);
 
   return (server: AuctionServer): JudgedServer => {
     const nextPrice = alternativeTo(server, now);
     const lows = daily.get(server.configKey) ?? [];
+    // Where no other server had this configuration, its daily lows are its
+    // own price, and it would only ever be compared with itself.
+    const hasOthers =
+      ofConfig.get(server.configKey)?.some(({ id }) => id !== server.id) ??
+      false;
 
     const guidance = guideFromDays(
       server.price,
-      lows,
+      hasOthers ? lows : [],
       guide(server, market, trackingSince),
     );
 

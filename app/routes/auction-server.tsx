@@ -91,11 +91,13 @@ const Judgement = ({ server }: { server: JudgedServer }) => {
       />
       {guidance.exits !== null && !isGone && (
         <p className="mt-4 max-w-prose">
-          Wait or buy? Half of the servers like this were gone within{' '}
-          {formatDuration(guidance.exits.medianHours * 3_600)}
+          Wait or buy? Half of the servers like this were gone
+          {guidance.exits.medianHours === null
+            ? ''
+            : ` within ${formatDuration(guidance.exits.medianHours * 3_600)}`}
           {guidance.exits.medianDrops < 1
-            ? ', before their price dropped at all.'
-            : `, after ${Math.round(guidance.exits.medianDrops)} price drops and ${formatPercent(guidance.exits.medianDiscount * PERCENT, 1)} below their first price.`}
+            ? ' before their price dropped at all.'
+            : ` after ${Math.round(guidance.exits.medianDrops)} price drops, ${formatPercent(guidance.exits.medianDiscount * PERCENT, 1)} below their first price.`}
         </p>
       )}
     </>

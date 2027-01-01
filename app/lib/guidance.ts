@@ -42,7 +42,8 @@ type ExitPattern = {
   count: number;
   medianDiscount: number;
   medianDrops: number;
-  medianHours: number;
+  // Null until enough servers were timed to the minute.
+  medianHours: null | number;
 };
 
 // Below this many servers a median says more about luck than about price.
@@ -156,6 +157,8 @@ export const judge = (price: number, summary: Summary): Verdict => {
   return price <= summary.median * USUAL_TOLERANCE ? 'usual' : 'high';
 };
 
+const DAY = 86_400;
+
 const exitPattern = (
   peers: MarketServer[],
   trackingSince: number,
@@ -171,14 +174,23 @@ const exitPattern = (
 
   const median = (pick: (peer: MarketServer) => number) =>
     summarize(complete.map(pick)).median;
+  // Older records only know the day a server appeared, which says too
+  // little about how many hours it lasted.
+  const timed = complete.filter(({ firstSeen }) => firstSeen % DAY !== 0);
 
   return {
     count: complete.length,
     medianDiscount: median((peer) => 1 - peer.price / peer.firstPrice),
     medianDrops: median((peer) => peer.drops),
-    medianHours: median(
-      (peer) => ((peer.leftAt ?? 0) - peer.firstSeen) / SECONDS_PER_HOUR,
-    ),
+    medianHours:
+      timed.length < MIN_PEERS
+        ? null
+        : summarize(
+            timed.map(
+              (peer) =>
+                ((peer.leftAt ?? 0) - peer.firstSeen) / SECONDS_PER_HOUR,
+            ),
+          ).median,
   };
 };
 
@@ -187,7 +199,6 @@ export type DailyLow = { day: number; lowest: number };
 // A week of days says more than a handful of similar servers.
 const MIN_DAYS = 7;
 const RECENT_DAYS = 30;
-const DAY = 86_400;
 const BUCKET_DAYS = 3;
 const BUCKETS = 30;
 

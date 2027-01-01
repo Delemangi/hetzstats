@@ -99,7 +99,10 @@ export const expectedPrice = (
     peers,
     today,
     days,
-    ({ firstSeen, leftAt }) => (leftAt ?? now) - firstSeen >= DAY,
+    // Older records only know the day a server appeared, so one of those
+    // has to span two days to have surely stood for one.
+    ({ firstSeen, leftAt }) =>
+      (leftAt ?? now) - firstSeen >= (firstSeen % DAY === 0 ? 2 * DAY : DAY),
   );
 
   return {

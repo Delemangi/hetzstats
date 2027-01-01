@@ -5,7 +5,7 @@ import { PriceHistory } from '@/components/price-history.tsx';
 import { Price } from '@/components/price.tsx';
 import { cityOf } from '@/data/locations.ts';
 import { totalCost } from '@/lib/cost.ts';
-import { formatDate, formatPrice } from '@/lib/format.ts';
+import { formatDate } from '@/lib/format.ts';
 import { alternativesTo } from '@/lib/market.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
 import { loadChanges, PRICE_FIELDS, STOCK_FIELDS } from '~/queries/changes.ts';
@@ -88,7 +88,7 @@ const DedicatedModel = ({ loaderData }: Route.ComponentProps) => {
             </strong>
             {offer.priceMonthlyUsd === null
               ? '.'
-              : `. In dollars: $${offer.priceMonthlyUsd.toFixed(2)} per month.`}
+              : `. In dollars: $${offer.priceMonthlyUsd.toFixed(2)} per month, without VAT or an IPv4 address.`}
           </>
         )}
       </PageHeader>
@@ -176,7 +176,12 @@ const DedicatedModel = ({ loaderData }: Route.ComponentProps) => {
             ))}
           </ul>
           <p className="mt-2 text-muted">
-            {`The recorded price of ${formatPrice(monthly)} is for the first one. Others can cost more.`}
+            The recorded price of{' '}
+            <Price
+              ipv4={IPV4}
+              net={monthly}
+            />{' '}
+            is for the first one. Others can cost more.
           </p>
         </Section>
       )}

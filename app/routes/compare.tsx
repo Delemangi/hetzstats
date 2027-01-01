@@ -136,8 +136,8 @@ const Compare = ({ loaderData }: Route.ComponentProps) => {
         className="mb-2 mt-12 text-muted"
       >
         {distinct.length > SHOWN
-          ? `The ${SHOWN} cheapest of ${matches.length} matches, one row per server and memory size`
-          : `${matches.length} matches, one row per server and memory size`}
+          ? `The ${SHOWN} cheapest of ${distinct.length} servers and memory sizes, from ${matches.length} matches`
+          : `${distinct.length} servers and memory sizes, from ${matches.length} matches`}
       </p>
 
       {matches.length === 0 ? (

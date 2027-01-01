@@ -63,8 +63,15 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
 
 const Dedicated = ({ loaderData }: Route.ComponentProps) => {
   const highest = Math.max(...loaderData.map(({ yearly }) => yearly), 1);
-  const lowestBy = (pick: (row: (typeof loaderData)[number]) => number) =>
-    Math.min(...loaderData.map(pick));
+  type Row = (typeof loaderData)[number];
+  // The row a headline figure comes from, so it can share its IPv4 address
+  // out over the same cores or memory.
+  const cheapestBy = (pick: (row: Row) => number) =>
+    loaderData.toSorted((a, b) => pick(a) - pick(b)).at(0);
+  const perCore = cheapestBy(
+    ({ specs, yearly }) => yearly / (specs.cores ?? 1),
+  );
+  const perGb = cheapestBy(({ specs, yearly }) => yearly / (specs.ramGb ?? 1));
   const beaten = loaderData.filter(
     ({ alternative, yearly }) =>
       alternative !== null && alternative.monthly < yearly,
@@ -78,16 +85,20 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
           {
             label: 'Cheapest',
             note: 'per month, plus setup',
-            value: <Price net={lowestBy(({ monthly }) => monthly)} />,
+            value: (
+              <Price
+                ipv4={IPV4}
+                net={cheapestBy(({ monthly }) => monthly)?.monthly ?? 0}
+              />
+            ),
           },
           {
             label: 'Cheapest core',
             note: 'per month in year one',
             value: (
               <Price
-                net={lowestBy(
-                  ({ specs, yearly }) => yearly / (specs.cores ?? 1),
-                )}
+                ipv4={IPV4 / (perCore?.specs.cores ?? 1)}
+                net={(perCore?.yearly ?? 0) / (perCore?.specs.cores ?? 1)}
               />
             ),
           },
@@ -96,9 +107,8 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
             note: 'per month in year one',
             value: (
               <Price
-                net={lowestBy(
-                  ({ specs, yearly }) => yearly / (specs.ramGb ?? 1),
-                )}
+                ipv4={IPV4 / (perGb?.specs.ramGb ?? 1)}
+                net={(perGb?.yearly ?? 0) / (perGb?.specs.ramGb ?? 1)}
               />
             ),
           },

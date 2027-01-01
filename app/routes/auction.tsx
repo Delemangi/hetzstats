@@ -90,6 +90,8 @@ const PRESETS: Array<[string, Record<string, string>]> = [
 ];
 
 const TOLERANCE = 1.05;
+// What Hetzner charges for the IPv4 address of an auction server.
+const IPV4 = 1.7;
 
 const standingOf = (lowest: number, { catchable, standing }: Expectation) => {
   if (lowest <= catchable * TOLERANCE) {
@@ -300,12 +302,22 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
                         label: 'Lowest',
                         note: 'per month',
                         tone: 'good' as const,
-                        value: <Price net={summary.min} />,
+                        value: (
+                          <Price
+                            ipv4={IPV4}
+                            net={summary.min}
+                          />
+                        ),
                       },
                       {
                         label: 'Median',
                         note: 'per month',
-                        value: <Price net={summary.median} />,
+                        value: (
+                          <Price
+                            ipv4={IPV4}
+                            net={summary.median}
+                          />
+                        ),
                       },
                     ]),
               ]}

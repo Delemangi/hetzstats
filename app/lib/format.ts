@@ -17,6 +17,9 @@ export const formatAmount = (value: number) =>
 
 export const formatPrice = (value: number) => `€${formatAmount(value)}`;
 
+// Up to four decimals whatever the size, for prices per hour.
+export const formatExact = (value: number) => `€${fourDecimals.format(value)}`;
+
 const wholeNumber = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 
 // For axes and other places where cents are noise.

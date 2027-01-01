@@ -194,12 +194,10 @@ const Cloud = ({ loaderData }: Route.ComponentProps) => {
     (product) => !product.offers.some(isInStock),
   ).length;
   const stocked = products.filter((product) => product.offers.some(isInStock));
-  const perCore = Math.min(
-    ...stocked.map((product) => perUnit(product, 'cores')),
-  );
-  const perGb = Math.min(
-    ...stocked.map((product) => perUnit(product, 'ramGb')),
-  );
+  const cheapestPer = (unit: 'cores' | 'ramGb') =>
+    stocked.toSorted((a, b) => perUnit(a, unit) - perUnit(b, unit)).at(0);
+  const perCore = cheapestPer('cores');
+  const perGb = cheapestPer('ramGb');
 
   return (
     <>
@@ -219,12 +217,22 @@ const Cloud = ({ loaderData }: Route.ComponentProps) => {
           {
             label: 'Cheapest vCPU',
             note: 'per month, in stock',
-            value: <Price net={perCore} />,
+            value: perCore !== undefined && (
+              <Price
+                ipv4={IPV4 / (perCore.specs.cores ?? 1)}
+                net={perUnit(perCore, 'cores')}
+              />
+            ),
           },
           {
             label: 'Cheapest GB of memory',
             note: 'per month, in stock',
-            value: <Price net={perGb} />,
+            value: perGb !== undefined && (
+              <Price
+                ipv4={IPV4 / (perGb.specs.ramGb ?? 1)}
+                net={perUnit(perGb, 'ramGb')}
+              />
+            ),
           },
         ]}
         title="Cloud prices and stock"
@@ -397,10 +405,16 @@ const Cloud = ({ loaderData }: Route.ComponentProps) => {
                           );
                         })}
                         <td className="number narrow">
-                          <Price net={perUnit(product, 'cores')} />
+                          <Price
+                            ipv4={IPV4 / (product.specs.cores ?? 1)}
+                            net={perUnit(product, 'cores')}
+                          />
                         </td>
                         <td className="number narrow">
-                          <Price net={perUnit(product, 'ramGb')} />
+                          <Price
+                            ipv4={IPV4 / (product.specs.ramGb ?? 1)}
+                            net={perUnit(product, 'ramGb')}
+                          />
                         </td>
                       </tr>
                     );

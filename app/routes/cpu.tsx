@@ -15,6 +15,7 @@ import { buildPriceGuide } from '~/queries/price-guide.ts';
 import {
   currentTime,
   databaseOf,
+  GUIDE_DAYS,
   loadMarket,
   MARKET_DAYS,
 } from '~/queries/shared.ts';
@@ -84,6 +85,9 @@ const scoreText = (score: null | number) =>
     ? ''
     : ` Geekbench 6 multi-core: ${score.toLocaleString('en-GB')} points.`;
 
+// What Hetzner charges for the IPv4 address of an auction server.
+const IPV4 = 1.7;
+
 const Cpu = ({ loaderData }: Route.ComponentProps) => {
   const { guide, name, now, onOffer, others, slug, stats, summary } =
     loaderData;
@@ -103,18 +107,33 @@ const Cpu = ({ loaderData }: Route.ComponentProps) => {
                   label: 'Cheapest now',
                   note: `${cheapest.ramGb} GB memory`,
                   tone: 'good' as const,
-                  value: <Price net={cheapest.price} />,
+                  value: (
+                    <Price
+                      ipv4={cheapest.ipv4Price}
+                      net={cheapest.price}
+                    />
+                  ),
                 },
               ]),
           {
             label: 'Median price',
-            note: `${summary.count} seen in ${MARKET_DAYS} days`,
-            value: <Price net={summary.median} />,
+            note: `${summary.count} seen in ${GUIDE_DAYS} days`,
+            value: (
+              <Price
+                ipv4={IPV4}
+                net={summary.median}
+              />
+            ),
           },
           {
             label: 'Lowest seen',
             note: 'per month',
-            value: <Price net={summary.min} />,
+            value: (
+              <Price
+                ipv4={IPV4}
+                net={summary.min}
+              />
+            ),
           },
           ...(spec === null
             ? []
@@ -122,7 +141,12 @@ const Cpu = ({ loaderData }: Route.ComponentProps) => {
                 {
                   label: 'Median per core',
                   note: 'per month',
-                  value: <Price net={summary.median / spec.cores} />,
+                  value: (
+                    <Price
+                      ipv4={IPV4 / spec.cores}
+                      net={summary.median / spec.cores}
+                    />
+                  ),
                 },
               ]),
         ]}

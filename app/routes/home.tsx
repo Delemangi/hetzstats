@@ -109,15 +109,24 @@ const unitOf = ({ kind }: RentalOption, count: number) => {
   return count === 1 ? 'core' : 'cores';
 };
 
-const pricesOf = (options: RentalOption[], kind: RentalOption['kind']) =>
+const cheapestOf = (options: RentalOption[], kind: RentalOption['kind']) =>
   options
     .filter((option) => option.kind === kind)
-    .map(({ monthly }) => monthly);
+    .toSorted((a, b) => a.monthly - b.monthly)
+    .at(0);
+
+// The lowest price of a kind, and the IPv4 address that goes with it.
+const fromOf = (options: RentalOption[], kind: RentalOption['kind']) => {
+  const cheapest = cheapestOf(options, kind);
+
+  return { from: cheapest?.monthly ?? 0, ipv4: cheapest?.ipv4 ?? 0 };
+};
 
 // One of the three kinds of server, with what it is and what it costs.
 const Doorway = ({
   first,
   from,
+  ipv4,
   kind,
   second,
   text,
@@ -126,6 +135,7 @@ const Doorway = ({
 }: {
   first: ReactNode;
   from: number;
+  ipv4: number;
   kind: 'auction' | 'cloud' | 'dedicated';
   second: ReactNode;
   text: string;
@@ -148,7 +158,10 @@ const Doorway = ({
     <p className="mt-5">
       <span className="text-sm text-muted">from </span>
       <span className="num text-3xl font-medium">
-        <Price net={from} />
+        <Price
+          ipv4={ipv4}
+          net={from}
+        />
       </span>
       <span className="text-sm text-muted"> a month</span>
     </p>
@@ -298,6 +311,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
     return option === undefined ? [] : [option];
   });
   const newServers = options.filter(({ kind }) => kind === 'Dedicated');
+  const auctionIpv4 = fromOf(options, 'Auction').ipv4;
   const cells = cloud.flatMap(({ offers }) => offers);
   const inStock = cells.filter(({ available }) => available === 1).length;
   const soldOut = cloud.filter(({ offers }) =>
@@ -375,10 +389,16 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
           <Doorway
             first={`${auctionSummary.count} servers on offer right now`}
             from={auctionSummary.min}
+            ipv4={auctionIpv4}
             kind="auction"
             second={
               <>
-                Half of them cost <Price net={auctionSummary.median} /> or less
+                Half of them cost{' '}
+                <Price
+                  ipv4={auctionIpv4}
+                  net={auctionSummary.median}
+                />{' '}
+                or less
               </>
             }
             text="Used dedicated servers at a lower price. No setup fee, and the price falls until someone takes it."
@@ -387,7 +407,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
           />
           <Doorway
             first={`${Math.round((inStock / (cells.length || 1)) * 100)}% of types and locations in stock`}
-            from={lowest(pricesOf(options, 'Cloud'))}
+            {...fromOf(options, 'Cloud')}
             kind="cloud"
             second={`${soldOut} types sold out everywhere`}
             text="Virtual servers billed by the hour and ready in seconds. Small ones are often sold out."
@@ -396,7 +416,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
           />
           <Doorway
             first={`${newServers.length} models on sale`}
-            from={lowest(pricesOf(options, 'Dedicated'))}
+            {...fromOf(options, 'Dedicated')}
             kind="dedicated"
             second={
               <>

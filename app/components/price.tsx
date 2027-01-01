@@ -1,12 +1,26 @@
 import type { Verdict } from '@/lib/guidance.ts';
 
-import { formatAmount, formatPrice } from '@/lib/format.ts';
+import { formatAmount, formatExact, formatPrice } from '@/lib/format.ts';
 import { usePrice } from '@/lib/settings.ts';
 
-export const Price = ({ ipv4 = 0, net }: { ipv4?: number; net: number }) => {
+export const Price = ({
+  ipv4 = 0,
+  isExact = false,
+  net,
+}: {
+  ipv4?: number;
+  // For prices per hour, where a rounded cent is a tenth of the price.
+  isExact?: boolean;
+  net: number;
+}) => {
   const toShown = usePrice();
+  const shown = toShown(net, ipv4);
 
-  return <span className="num">{formatPrice(toShown(net, ipv4))}</span>;
+  return (
+    <span className="num">
+      {isExact ? formatExact(shown) : formatPrice(shown)}
+    </span>
+  );
 };
 
 // The one price a page is about, with quieter cents.
