@@ -20,11 +20,13 @@ const VENDORS: Choice[] = [
   ['amd', 'AMD'],
   ['intel', 'Intel'],
 ];
-const CHECKS: Array<[name: 'deal' | 'ecc' | 'gpu', label: string]> = [
-  ['deal', 'Bargains and good prices'],
-  ['ecc', 'ECC memory'],
-  ['gpu', 'With GPU'],
-];
+const CHECKS: Array<[name: 'bargain' | 'deal' | 'ecc' | 'gpu', label: string]> =
+  [
+    ['bargain', 'Bargains'],
+    ['deal', 'Below its usual price'],
+    ['ecc', 'ECC memory'],
+    ['gpu', 'With GPU'],
+  ];
 
 const atLeast = (
   steps: number[],

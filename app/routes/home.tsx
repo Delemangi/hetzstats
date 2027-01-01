@@ -223,7 +223,12 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
 
   useAutoRefresh();
 
-  const ranked = rankByCost(options, need, settings.hasIpv4);
+  // The front page always reckons with a year; Compare lets that change.
+  const ranked = rankByCost(
+    options,
+    { ...need, months: TIER_MONTHS },
+    settings.hasIpv4,
+  );
   const [best] = ranked;
   const others = KINDS.filter((kind) => kind !== best?.kind).flatMap((kind) => {
     const option = ranked.find((item) => item.kind === kind);
@@ -250,7 +255,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
                   <span className="text-cheaper">
                     <Price
                       ipv4={best.ipv4}
-                      net={best.monthly + best.setup / need.months}
+                      net={best.monthly + best.setup / TIER_MONTHS}
                     />
                   </span>
                   {` a month gets you ${need.cores}\u{A0}${unitOf(best, need.cores)} and ${formatGb(need.ram).replace(' ', '\u{A0}')} at Hetzner`}
@@ -262,7 +267,8 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
               one slot per server, and the ones that fit stay lit.
             </p>
             <NeedControls
-              className="mt-8 grid max-w-3xl gap-x-12 gap-y-4 sm:grid-cols-2"
+              className="mt-8 grid max-w-3xl gap-x-12 gap-y-4 sm:grid-cols-3"
+              hasTerm={false}
               need={need}
               onChange={set}
             />
@@ -271,7 +277,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
                 className="text-link"
                 to={`/compare?${params.toString()}`}
               >
-                {`Compare all ${ranked.length} matches, cloud and dedicated too`}
+                {`Compare all ${ranked.length} matches and change how long you rent`}
               </Link>
             </p>
           </div>
@@ -379,7 +385,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
               className="text-link"
               to="/auction?sort=deal"
             >
-              All by deal
+              All servers, ranked this way
             </Link>
           }
           intro="The thick bar is what similar servers cost, the dot is this one."

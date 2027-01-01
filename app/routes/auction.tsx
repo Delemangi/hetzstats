@@ -48,7 +48,7 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
 
 const SORTS: Record<string, [string, (server: JudgedServer) => number]> = {
   deal: [
-    'Best deal first',
+    'Furthest below comparable servers',
     (server) =>
       server.nextPrice === null
         ? Number.MAX_SAFE_INTEGER
@@ -82,8 +82,6 @@ const PRESETS: Array<[string, Record<string, string>]> = [
   ['Lots of memory', { ram: '128', sort: 'ram' }],
   ['Many cores', { cores: '12', sort: 'price' }],
   ['Fast NVMe', { disk: '2000', sort: 'storage', storage: 'nvme' }],
-  ['Database', { ecc: '1', sort: 'price', storage: 'nvme' }],
-  ['With GPU', { gpu: '1', sort: 'price' }],
 ];
 
 const Auction = ({ loaderData }: Route.ComponentProps) => {

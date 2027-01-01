@@ -94,7 +94,7 @@ export const describeFilter = (
 ) => {
   const parts = [
     filter.bargain ? 'Bargains' : '',
-    filter.deal && !filter.bargain ? 'Bargains and good prices' : '',
+    filter.deal ? 'Below its usual price' : '',
     filter.cpu === '' ? filter.vendor.toUpperCase() : `"${filter.cpu}"`,
     filter.ram > 0 ? `${filter.ram} GB memory or more` : '',
     filter.cores > 0 ? `${filter.cores} cores or more` : '',
@@ -129,9 +129,11 @@ export const totalStorage = (
   server: Pick<Filterable, 'hddGb' | 'nvmeGb' | 'sataGb'>,
 ) => server.nvmeGb + server.sataGb + server.hddGb;
 
+// With both asked for, either is enough: they are two ways of being cheap.
 const isCheapEnough = (server: Filterable, filter: AuctionFilter) =>
-  server.isBargain === true ||
-  (!filter.bargain && (!filter.deal || server.guidance?.verdict === 'good'));
+  (!filter.bargain && !filter.deal) ||
+  (filter.bargain && server.isBargain === true) ||
+  (filter.deal && server.guidance?.verdict === 'good');
 
 export const matchesFilter = (server: Filterable, filter: AuctionFilter) =>
   server.cpu.toLowerCase().includes(filter.cpu) &&

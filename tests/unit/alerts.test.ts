@@ -61,6 +61,22 @@ describe('messageFor', () => {
   });
 });
 
+describe('the two ways of being cheap', () => {
+  const good = { difference: -10, verdict: 'good' } as JudgedServer['guidance'];
+  const listed = [
+    server(1, { isBargain: true }),
+    server(2, { guidance: good }),
+    server(3),
+  ];
+  const urlFor = (query: string) => messageFor(query, listed)?.url;
+
+  it('are asked for apart, and together mean either', () => {
+    expect(urlFor('bargain=1')).toBe('/auction/1');
+    expect(urlFor('deal=1')).toBe('/auction/2');
+    expect(messageFor('bargain=1&deal=1', listed)?.title).toContain('2 new');
+  });
+});
+
 describe('canonicalQuery', () => {
   it('keeps only the filter, in a fixed order', () => {
     expect(

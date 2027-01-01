@@ -55,43 +55,48 @@ const filledTo = (share: number) =>
 
 export const NeedControls = ({
   className,
+  hasTerm = true,
   need,
   onChange,
 }: {
   className?: string;
+  // How long to rent only matters where setup fees are compared.
+  hasTerm?: boolean;
   need: Need;
   onChange: (name: string, value: string) => void;
 }) => (
   <div className={className}>
-    {CONTROLS.map(({ format, label, name, steps }) => (
-      <label
-        className="block"
-        key={name}
-      >
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="text-muted">{label}</span>
-          <strong className="font-medium">
-            {format(need[name])}
-            {name !== 'months' && (
-              <span className="font-normal text-muted"> or more</span>
-            )}
-          </strong>
-        </span>
-        <input
-          aria-label={label}
-          aria-valuetext={format(need[name])}
-          className="slider mt-1"
-          max={steps.length - 1}
-          min="0"
-          onChange={(event) => {
-            onChange(name, String(steps[Number(event.target.value)] ?? ''));
-          }}
-          step="1"
-          style={filledTo(indexOf(steps, need[name]) / (steps.length - 1))}
-          type="range"
-          value={indexOf(steps, need[name])}
-        />
-      </label>
-    ))}
+    {CONTROLS.filter(({ name }) => hasTerm || name !== 'months').map(
+      ({ format, label, name, steps }) => (
+        <label
+          className="block"
+          key={name}
+        >
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="text-muted">{label}</span>
+            <strong className="font-medium">
+              {format(need[name])}
+              {name !== 'months' && (
+                <span className="font-normal text-muted"> or more</span>
+              )}
+            </strong>
+          </span>
+          <input
+            aria-label={label}
+            aria-valuetext={format(need[name])}
+            className="slider mt-1"
+            max={steps.length - 1}
+            min="0"
+            onChange={(event) => {
+              onChange(name, String(steps[Number(event.target.value)] ?? ''));
+            }}
+            step="1"
+            style={filledTo(indexOf(steps, need[name]) / (steps.length - 1))}
+            type="range"
+            value={indexOf(steps, need[name])}
+          />
+        </label>
+      ),
+    )}
   </div>
 );
