@@ -99,6 +99,7 @@ export const auctionServers = sqliteTable(
   (table) => [
     index('auction_left_idx').on(table.leftAt),
     index('auction_cpu_idx').on(table.cpuSlug, table.leftAt),
+    index('auction_first_seen_idx').on(table.firstSeen),
   ],
 );
 

@@ -1,0 +1,1 @@
+CREATE INDEX `auction_first_seen_idx` ON `auction_servers` (`first_seen`);
