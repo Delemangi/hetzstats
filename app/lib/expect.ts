@@ -25,12 +25,17 @@ export type Expectation = {
   window: number;
 };
 
-export type MarketRow = MarketServer & { ecc: number; location: string };
+export type MarketRow = MarketServer & {
+  driveCount: number;
+  ecc: number;
+  location: string;
+};
 
 const SPEC_KEYS = [
   'cores',
   'cpu',
   'disk',
+  'drives',
   'ecc',
   'gpu',
   'location',

@@ -129,7 +129,7 @@ const ServerRow = ({
         />
       </td>
       <th
-        className="md:min-w-44"
+        className="@4xl:min-w-44"
         scope="row"
       >
         <Link
@@ -143,7 +143,7 @@ const ServerRow = ({
           {cityOf(server.location)}
           {server.gpu !== null && `, ${server.gpu}`}
         </span>
-        <span className="narrow block text-sm md:hidden">
+        <span className="narrow block text-sm @4xl:hidden">
           {server.ramGb} GB{server.ecc === 1 && ' ECC'}, {drivesOf(server)}
         </span>
         {alike !== undefined && (
@@ -156,7 +156,7 @@ const ServerRow = ({
             {alike.isOpen ? 'Hide the others' : `${alike.count} more like this`}
           </button>
         )}
-        <span className="narrow block text-sm md:hidden">
+        <span className="narrow block text-sm @4xl:hidden">
           {server.isBargain ? (
             <span className="font-medium text-cheaper">Bargain</span>
           ) : (
@@ -174,13 +174,13 @@ const ServerRow = ({
           )}
         </span>
       </th>
-      <td className="whitespace-nowrap max-md:hidden">
+      <td className="whitespace-nowrap @max-4xl:hidden">
         <span className="font-semibold">{server.ramGb} GB</span>
         {server.ecc === 1 && (
           <span className="block text-sm text-muted">ECC</span>
         )}
       </td>
-      <td className="narrow min-w-36 max-md:hidden">
+      <td className="narrow min-w-36 @max-4xl:hidden">
         {drivesOf(server)}
         {storage > 0 && (
           <span className="block text-sm text-muted">
@@ -192,7 +192,7 @@ const ServerRow = ({
           </span>
         )}
       </td>
-      <td className="whitespace-nowrap max-md:hidden">
+      <td className="whitespace-nowrap @max-4xl:hidden">
         {server.isAgeKnown ? (
           <Age
             at={server.firstSeen}
@@ -202,7 +202,7 @@ const ServerRow = ({
           <span className="text-muted">Before recording</span>
         )}
       </td>
-      <td className="min-w-44 max-md:hidden">
+      <td className="min-w-44 @max-4xl:hidden">
         <Judgement server={server} />
       </td>
       <td className="number whitespace-nowrap">
@@ -238,7 +238,7 @@ export const AuctionTable = ({
   const [open, setOpen] = useState(() => new Set<string>());
 
   return (
-    <div className="table-scroll">
+    <div className="table-scroll @container">
       <table>
         <thead>
           <tr>
@@ -247,25 +247,25 @@ export const AuctionTable = ({
             </th>
             <th scope="col">Server</th>
             <th
-              className="max-md:hidden"
+              className="@max-4xl:hidden"
               scope="col"
             >
               Memory
             </th>
             <th
-              className="max-md:hidden"
+              className="@max-4xl:hidden"
               scope="col"
             >
               Storage
             </th>
             <th
-              className="max-md:hidden"
+              className="@max-4xl:hidden"
               scope="col"
             >
               Listed for
             </th>
             <th
-              className="max-md:hidden"
+              className="@max-4xl:hidden"
               scope="col"
             >
               Is it cheap?

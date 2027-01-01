@@ -3,11 +3,14 @@ import { ChangeList } from '@/components/change-list.tsx';
 import { Facts, PageHeader, Section } from '@/components/page.tsx';
 import { PriceHistory } from '@/components/price-history.tsx';
 import { Price } from '@/components/price.tsx';
+import { PushAlert, PushAlertList } from '@/components/push-alert.tsx';
 import { StockStrip } from '@/components/stock-strip.tsx';
 import { cityOf } from '@/data/locations.ts';
+import { collapseFlips } from '@/lib/describe-change.ts';
 import { formatDate, formatGb } from '@/lib/format.ts';
 import { alternativesTo } from '@/lib/market.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
+import { stockQuery } from '@/lib/stock-alert.ts';
 import { loadChanges, PRICE_FIELDS, STOCK_FIELDS } from '~/queries/changes.ts';
 import { loadGaps, loadProductHistory } from '~/queries/products.ts';
 import { loadRentalOptions } from '~/queries/rental-options.ts';
@@ -16,6 +19,8 @@ import { currentTime, databaseOf, DAY } from '~/queries/shared.ts';
 import type { Route } from './+types/cloud-type';
 
 const STOCK_DAYS = 30;
+const SHOWN_CHANGES = 15;
+const READ_PER_SHOWN = 6;
 
 export const meta: Route.MetaFunction = ({ loaderData }) => {
   const name =
@@ -35,7 +40,7 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
     loadProductHistory(database, id, ['priceMonthly', 'available']),
     loadChanges(database, {
       fields: [...PRICE_FIELDS, ...STOCK_FIELDS],
-      limit: 15,
+      limit: SHOWN_CHANGES * READ_PER_SHOWN,
       productId: id,
     }),
     loadGaps(database, 'cloud'),
@@ -53,7 +58,7 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
       `/cloud/${params.name}`,
       data.product.specs,
     ),
-    changes,
+    changes: collapseFlips(changes).slice(0, SHOWN_CHANGES),
     gaps,
     now: currentTime(),
   };
@@ -160,6 +165,17 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
                     }
                   >
                     {offer.available === 1 ? 'In stock' : 'Sold out'}
+                    {offer.available !== 1 && (
+                      <PushAlert
+                        className="mt-1 text-sm"
+                        isQuiet
+                        labels={['Alert me when it is back', 'Stop the alert']}
+                        query={stockQuery({
+                          location: offer.location,
+                          productId: product.id,
+                        })}
+                      />
+                    )}
                   </td>
                   <td className="font-semibold">
                     <Price
@@ -195,6 +211,7 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
             </tbody>
           </table>
         </div>
+        <PushAlertList />
       </Section>
 
       {changes.length > 0 && (

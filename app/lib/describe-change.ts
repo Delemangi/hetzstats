@@ -12,10 +12,20 @@ const LABELS: Record<string, string> = {
 };
 
 // Plain sentence for one change, also used in the feed.
-export const describeChange = ({ field, newValue, oldValue }: ChangeEvent) => {
+export const describeChange = ({
+  field,
+  newValue,
+  oldValue,
+  times,
+}: ChangeEvent) => {
   switch (field) {
-    case 'available':
-      return newValue === 1 ? 'Back in stock' : 'Out of stock';
+    case 'available': {
+      const state = newValue === 1 ? 'Back in stock' : 'Out of stock';
+
+      return times === undefined
+        ? state
+        : `${state}, changed ${times} times that day`;
+    }
 
     case 'deprecated':
       return newValue === 1 ? 'Marked for retirement' : 'No longer retiring';
@@ -29,6 +39,28 @@ export const describeChange = ({ field, newValue, oldValue }: ChangeEvent) => {
     default:
       return `${LABELS[field] ?? field} ${formatPrice(oldValue ?? 0)} to ${formatPrice(newValue ?? 0)}`;
   }
+};
+
+const DAY = 86_400;
+
+const flipKey = ({ at, locations, productId }: ChangeEvent) =>
+  [productId, locations.join('+'), Math.floor(at / DAY)].join('-');
+
+// Stock of a popular type goes back and forth all day. A log keeps one row per
+// product, place and day: the newest, which says how often it changed.
+// Expects the newest first, and keeps that order.
+export const collapseFlips = (events: ChangeEvent[]): ChangeEvent[] => {
+  const groups = Map.groupBy(events, (event) =>
+    event.field === 'available' ? flipKey(event) : event.id,
+  );
+
+  return [...groups].map(([key, group]) => {
+    const [newest] = group as [ChangeEvent];
+
+    return group.length === 1
+      ? newest
+      : { ...newest, id: `flips-${key}`, times: group.length };
+  });
 };
 
 // Stock of a popular type flips every few minutes. A short list keeps only the

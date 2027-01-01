@@ -4,7 +4,11 @@ import type { Database } from '~/db/client.ts';
 import { cityOf } from '@/data/locations.ts';
 import { buildAtom } from '@/lib/atom.ts';
 import { matchesFilter, readFilter } from '@/lib/auction-filter.ts';
-import { describeChange, hrefOf } from '@/lib/describe-change.ts';
+import {
+  collapseFlips,
+  describeChange,
+  hrefOf,
+} from '@/lib/describe-change.ts';
 import { drivesOf } from '@/lib/drives.ts';
 import { formatPrice } from '@/lib/format.ts';
 import { loadAuction } from '~/queries/auction.ts';
@@ -14,6 +18,7 @@ import { currentTime, databaseOf } from '~/queries/shared.ts';
 import type { Route } from './+types/feed';
 
 const LIMIT = 50;
+const READ_PER_SHOWN = 6;
 
 const auctionEntries = async (
   database: Database,
@@ -60,17 +65,20 @@ const changeEntries = async (
       kind === 'addon' || kind === 'cloud' || kind === 'dedicated'
         ? kind
         : undefined,
-    limit: LIMIT,
+    limit: LIMIT * READ_PER_SHOWN,
     productId: params.get('product') ?? undefined,
   });
 
-  return events.map((event) => ({
-    at: event.at,
-    id: `${origin}/changes#${event.id}`,
-    link: `${origin}${hrefOf(event.kind, event.productId)}`,
-    summary: event.locations.map(cityOf).join(', '),
-    title: `${event.name}: ${describeChange(event)}`,
-  }));
+  // A reader would get a new entry for every flip; one a day is news enough.
+  return collapseFlips(events)
+    .slice(0, LIMIT)
+    .map((event) => ({
+      at: event.at,
+      id: `${origin}/changes#${event.id}`,
+      link: `${origin}${hrefOf(event.kind, event.productId)}`,
+      summary: event.locations.map(cityOf).join(', '),
+      title: `${event.name}: ${describeChange(event)}`,
+    }));
 };
 
 export const loader = async ({ context, request }: Route.LoaderArgs) => {

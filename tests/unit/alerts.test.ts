@@ -7,7 +7,8 @@ import {
   describeFilter,
   readFilter,
 } from '../../app/lib/auction-filter.ts';
-import { messageFor } from '../../workers/push/alerts.ts';
+import { readStockAlert, stockQuery } from '../../app/lib/stock-alert.ts';
+import { messageFor, stockMessageFor } from '../../workers/push/alerts.ts';
 
 const server = (id: number, change: Partial<JudgedServer> = {}) =>
   ({
@@ -97,5 +98,34 @@ describe('describeFilter', () => {
       '128 GB memory or more, NVMe, Helsinki, up to €100 net',
     );
     expect(describeQuery('')).toBe('Every new server');
+  });
+});
+
+const CX23 = { location: 'fsn1', productId: 'cloud:cx23' };
+
+describe('stock alerts', () => {
+  it('read back what they were written as', () => {
+    expect(readStockAlert(stockQuery(CX23))).toEqual(CX23);
+  });
+
+  it('are not mistaken for an auction search, nor the other way round', () => {
+    expect(readStockAlert('location=fsn1')).toBeNull();
+    expect(readStockAlert('ram=64')).toBeNull();
+    expect(readStockAlert('stock=cloud:cx23&location=mars')).toBeNull();
+    expect(readStockAlert('stock=dedicated:ax42&location=fsn1')).toBeNull();
+  });
+
+  it('speak only when their type is back in their location', () => {
+    const query = stockQuery(CX23);
+
+    expect(stockMessageFor(query, [{ ...CX23, location: 'hel1' }])).toBeNull();
+    expect(
+      stockMessageFor(query, [{ ...CX23, productId: 'cloud:cax11' }]),
+    ).toBeNull();
+    expect(stockMessageFor('ram=64', [CX23])).toBeNull();
+    expect(stockMessageFor(query, [CX23])).toMatchObject({
+      title: 'CX23 is back in stock in Falkenstein',
+      url: '/cloud/cx23',
+    });
   });
 });

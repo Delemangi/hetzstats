@@ -13,6 +13,7 @@ const row = (id: number, change: Partial<MarketRow> = {}): MarketRow => ({
   cpu: 'Intel Core i7-6700',
   cpuCount: 1,
   cpuSlug: 'intel-core-i7-6700',
+  driveCount: 2,
   drops: 0,
   ecc: 0,
   firstPrice: 100,

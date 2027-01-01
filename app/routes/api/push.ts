@@ -1,7 +1,14 @@
 import { count, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { cityOf } from '@/data/locations.ts';
 import { canonicalQuery } from '@/lib/auction-filter.ts';
+import {
+  readStockAlert,
+  stockHref,
+  stockName,
+  stockQuery,
+} from '@/lib/stock-alert.ts';
 import { cloudflareContext } from '~/context.ts';
 import { pushAlerts } from '~/db/schema.ts';
 import { isReached, removeAlert } from '~/push/alerts.ts';
@@ -54,10 +61,22 @@ const add = async (
     return answer({ error: 'Not a browser push subscription' }, 400);
   }
 
+  const stock = readStockAlert(parsed.data.query);
   const alert = {
     ...parsed.data,
-    query: canonicalQuery(new URLSearchParams(parsed.data.query)),
+    query:
+      stock === null
+        ? canonicalQuery(new URLSearchParams(parsed.data.query))
+        : stockQuery(stock),
   };
+  const welcome =
+    stock === null
+      ? WELCOME
+      : {
+          ...WELCOME,
+          body: `You will get a notification like this one when ${stockName(stock)} is back in stock in ${cityOf(stock.location)}.`,
+          url: stockHref(stock),
+        };
   const [[mine], [all]] = await Promise.all([
     database
       .select({ rows: count() })
@@ -74,7 +93,7 @@ const add = async (
   }
 
   const now = currentTime();
-  const isSent = await isReached(key, alert, WELCOME, now);
+  const isSent = await isReached(key, alert, welcome, now);
 
   if (!isSent) {
     return answer({ error: 'The browser did not accept a test message' }, 502);

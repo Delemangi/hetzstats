@@ -9,6 +9,11 @@ import type { loader } from '@/routes/layout.tsx';
 import { cityOf } from '@/data/locations.ts';
 import { describeFilter, readFilter } from '@/lib/auction-filter.ts';
 import { usePushAlerts } from '@/lib/push.ts';
+import {
+  describeStockAlert,
+  readStockAlert,
+  stockHref,
+} from '@/lib/stock-alert.ts';
 
 const BUSY = 'Switching. The first time can take half a minute.';
 const TEXTS: Record<'off' | 'on' | AlertResult, string> = {
@@ -22,13 +27,15 @@ const TEXTS: Record<'off' | 'on' | AlertResult, string> = {
 const usePushKey = () =>
   useRouteLoaderData<typeof loader>('routes/layout')?.pushKey ?? null;
 
-// Switches notifications for one auction search on and off.
+// Switches notifications for one auction search or stock alert on and off.
 export const PushAlert = ({
+  className,
   fallback = null,
   isQuiet = false,
   labels,
   query,
 }: {
+  className?: string;
   // Shown where the browser cannot notify with the site closed.
   fallback?: ReactNode;
   isQuiet?: boolean;
@@ -64,7 +71,7 @@ export const PushAlert = ({
   const text = isBusy ? BUSY : TEXTS[state];
 
   return (
-    <div className={isQuiet ? 'text-end' : ''}>
+    <div className={className ?? (isQuiet ? 'text-end' : '')}>
       <button
         aria-pressed={isOn}
         className={isOn || isQuiet ? quiet : 'button button-main'}
@@ -88,6 +95,20 @@ export const PushAlert = ({
   );
 };
 
+const hrefOf = (query: string) => {
+  const stock = readStockAlert(query);
+
+  return stock === null ? `/auction?${query}` : stockHref(stock);
+};
+
+const nameOf = (query: string) => {
+  const stock = readStockAlert(query);
+
+  return stock === null
+    ? describeFilter(readFilter(new URLSearchParams(query)), cityOf)
+    : describeStockAlert(stock);
+};
+
 // Every alert this browser has, with a way to end each.
 export const PushAlertList = () => {
   const { disable, isAvailable, queries } = usePushAlerts(usePushKey());
@@ -107,9 +128,9 @@ export const PushAlertList = () => {
           >
             <Link
               className="hover:underline"
-              to={`/auction?${query}`}
+              to={hrefOf(query)}
             >
-              {describeFilter(readFilter(new URLSearchParams(query)), cityOf)}
+              {nameOf(query)}
             </Link>
             <button
               className="text-link whitespace-nowrap"

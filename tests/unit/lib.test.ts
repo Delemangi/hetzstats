@@ -7,6 +7,7 @@ import { buildAtom, escapeXml } from '../../app/lib/atom.ts';
 import { matchesFilter, readFilter } from '../../app/lib/auction-filter.ts';
 import { totalCost } from '../../app/lib/cost.ts';
 import {
+  collapseFlips,
   describeChange,
   hrefOf,
   newestOfEach,
@@ -70,6 +71,7 @@ describe('auction filter', () => {
     gpu: null,
     hddGb: 0,
     location: 'fsn1',
+    nvme: [512, 512],
     nvmeGb: 1_024,
     price: 90,
     ramGb: 64,
@@ -80,6 +82,8 @@ describe('auction filter', () => {
 
   it.each([
     ['', true],
+    ['drives=2', true],
+    ['drives=4', false],
     ['cpu=ryzen', true],
     ['cpu=epyc', false],
     ['ram=64&max=90', true],
@@ -186,5 +190,44 @@ describe('a short list of changes', () => {
       ['fsn1'],
       ['nbg1'],
     ]);
+  });
+});
+
+const stockChange = (id: string, at: number, newValue: number) =>
+  ({
+    at,
+    field: 'available',
+    id,
+    kind: 'cloud',
+    locations: ['fsn1'],
+    name: 'CAX11',
+    newValue,
+    oldValue: 1 - newValue,
+    productId: CAX11,
+  }) as ChangeEvent;
+
+describe('a log of changes', () => {
+  it('keeps one stock row per product, place and day', () => {
+    const day = 86_400 * 20_000;
+    const rows = collapseFlips([
+      stockChange('4', day + 900, 1),
+      stockChange('3', day + 600, 0),
+      stockChange('2', day + 300, 1),
+      stockChange('1', day - 50, 0),
+    ]);
+
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ at: day + 900, newValue: 1, times: 3 });
+    expect(rows.map((row) => describeChange(row))).toEqual([
+      'Back in stock, changed 3 times that day',
+      'Out of stock',
+    ]);
+    expect(rows[1]?.times).toBeUndefined();
+  });
+
+  it('leaves price changes alone', () => {
+    const price = { ...stockChange('9', 500, 1), field: 'priceMonthly' };
+
+    expect(collapseFlips([price, { ...price, id: '8' }])).toHaveLength(2);
   });
 });

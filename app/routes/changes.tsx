@@ -5,6 +5,7 @@ import type { ProductKind } from '~/sources/types.ts';
 import { ChangeList } from '@/components/change-list.tsx';
 import { PageHeader, Section } from '@/components/page.tsx';
 import { MILESTONES } from '@/data/milestones.ts';
+import { collapseFlips } from '@/lib/describe-change.ts';
 import { formatDate } from '@/lib/format.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
 import { loadChanges, PRICE_FIELDS, STOCK_FIELDS } from '~/queries/changes.ts';
@@ -29,6 +30,8 @@ const KINDS: Array<[string, string]> = [
   ['addon', 'Extras'],
 ];
 const LIMIT = 150;
+// Stock goes back and forth, so many rows are read to show that many days.
+const READ_PER_SHOWN = 6;
 
 const isKind = (value: null | string): value is ProductKind =>
   value === 'addon' || value === 'cloud' || value === 'dedicated';
@@ -40,11 +43,13 @@ export const loader = async ({ context, request }: Route.LoaderArgs) => {
   const view = searchParams.get('view') === 'stock' ? 'stock' : 'prices';
 
   return {
-    changes: await loadChanges(databaseOf(context), {
-      fields: view === 'stock' ? STOCK_FIELDS : PRICE_FIELDS,
-      kind,
-      limit: LIMIT,
-    }),
+    changes: collapseFlips(
+      await loadChanges(databaseOf(context), {
+        fields: view === 'stock' ? STOCK_FIELDS : PRICE_FIELDS,
+        kind,
+        limit: view === 'stock' ? LIMIT * READ_PER_SHOWN : LIMIT,
+      }),
+    ).slice(0, LIMIT),
     kind: kind ?? '',
     view,
   };
@@ -100,7 +105,8 @@ const Changes = ({ loaderData }: Route.ComponentProps) => {
     <>
       <PageHeader title="Changes">
         Every change to prices, setup fees, traffic and stock, as recorded.
-        Auction prices are on each server&apos;s own page.
+        Stock that goes back and forth is one line a day. Auction prices are on
+        each server&apos;s own page.
       </PageHeader>
       <div className="mb-5 flex flex-wrap items-center gap-x-8 gap-y-2">
         <Tabs

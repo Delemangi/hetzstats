@@ -11,6 +11,7 @@ type Choice = [value: string, label: string];
 const RAM = [32, 64, 128, 256, 512];
 const CORES = [4, 6, 8, 12, 16, 24, 32];
 const DISK = [1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 64_000];
+const DRIVE_COUNTS = [2, 4, 6, 8, 10];
 const DRIVES: Choice[] = [
   ['nvme', 'NVMe'],
   ['sata', 'SATA SSD'],
@@ -154,6 +155,13 @@ export const AuctionFilters = ({
         label="Total storage"
         onChange={setter('disk')}
         value={text('disk')}
+      />
+      <ChipGroup
+        choices={atLeast(DRIVE_COUNTS, String)}
+        countOf={(value) => countWith({ drives: Number(value) })}
+        label="Number of drives"
+        onChange={setter('drives')}
+        value={text('drives')}
       />
       <ChipGroup
         choices={DRIVES}

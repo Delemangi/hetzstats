@@ -15,6 +15,8 @@ export type ChangeEvent = {
   newValue: null | number;
   oldValue: null | number;
   productId: string;
+  // How many stock changes of that day this row stands for, when several.
+  times?: number;
 };
 
 export const PRICE_FIELDS = [

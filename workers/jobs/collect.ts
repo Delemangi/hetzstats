@@ -2,7 +2,7 @@ import type { SourceName } from './source-health.ts';
 
 import { createDatabase } from '../db/client.ts';
 import { sources } from '../db/schema.ts';
-import { sendAlerts } from '../push/alerts.ts';
+import { sendAlerts, sendStockAlerts } from '../push/alerts.ts';
 import { storedKey } from '../push/web-push.ts';
 import { fetchAuction } from '../sources/auction.ts';
 import { fetchPricing, fetchServerTypes } from '../sources/cloud.ts';
@@ -92,7 +92,20 @@ export const collect = async (env: Env, scheduledAt: number, force = false) => {
     poll(
       'cloud',
       () => fetchServerTypes(env.HCLOUD_TOKEN, now),
-      (items) => storeProducts(database, 'cloud', items, now),
+      async (items) => {
+        await storeProducts(database, 'cloud', items, now);
+
+        const key = storedKey(env);
+
+        if (key !== '') {
+          // Alerts are an extra; a failure must not fail the poll.
+          try {
+            await sendStockAlerts(key, database, now);
+          } catch (error) {
+            console.error('cloud: alerts failed', error);
+          }
+        }
+      },
     ),
     poll('auction', fetchAuction, async (items) => {
       const fresh = await storeAuction(database, items, now);

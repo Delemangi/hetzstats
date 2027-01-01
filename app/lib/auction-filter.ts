@@ -10,6 +10,8 @@ export type AuctionFilter = {
   cpu: string;
   deal: boolean;
   disk: number;
+  // The least number of drives, of any kind.
+  drives: number;
   ecc: boolean;
   gpu: boolean;
   location: string;
@@ -19,20 +21,26 @@ export type AuctionFilter = {
   vendor: string;
 };
 
-type Filterable = Pick<
-  AuctionServer,
-  | 'cpu'
-  | 'cpuCount'
-  | 'cpuSlug'
-  | 'ecc'
-  | 'gpu'
-  | 'hddGb'
-  | 'location'
-  | 'nvmeGb'
-  | 'price'
-  | 'ramGb'
-  | 'sataGb'
-> & { guidance?: Guidance | null; isBargain?: boolean };
+type Filterable = Partial<Pick<AuctionServer, 'hdd' | 'nvme' | 'sata'>> &
+  Pick<
+    AuctionServer,
+    | 'cpu'
+    | 'cpuCount'
+    | 'cpuSlug'
+    | 'ecc'
+    | 'gpu'
+    | 'hddGb'
+    | 'location'
+    | 'nvmeGb'
+    | 'price'
+    | 'ramGb'
+    | 'sataGb'
+  > & {
+    // History rows carry the number of drives instead of the drives.
+    driveCount?: number;
+    guidance?: Guidance | null;
+    isBargain?: boolean;
+  };
 
 const positive = (value: null | string) => {
   const parsed = Number(value);
@@ -47,6 +55,7 @@ export const readFilter = (params: URLSearchParams): AuctionFilter => ({
   cpu: (params.get('cpu') ?? '').trim().toLowerCase(),
   deal: params.get('deal') === '1',
   disk: positive(params.get('disk')),
+  drives: positive(params.get('drives')),
   ecc: params.get('ecc') === '1',
   gpu: params.get('gpu') === '1',
   location: params.get('location') ?? '',
@@ -62,6 +71,7 @@ const KEYS = [
   'cpu',
   'deal',
   'disk',
+  'drives',
   'ecc',
   'gpu',
   'location',
@@ -99,6 +109,7 @@ export const describeFilter = (
     filter.ram > 0 ? `${filter.ram} GB memory or more` : '',
     filter.cores > 0 ? `${filter.cores} cores or more` : '',
     filter.disk > 0 ? `${filter.disk} GB storage or more` : '',
+    filter.drives > 0 ? `${filter.drives} drives or more` : '',
     STORAGE_NAMES[filter.storage] ?? '',
     filter.ecc ? 'ECC' : '',
     filter.gpu ? 'with GPU' : '',
@@ -129,6 +140,12 @@ export const totalStorage = (
   server: Pick<Filterable, 'hddGb' | 'nvmeGb' | 'sataGb'>,
 ) => server.nvmeGb + server.sataGb + server.hddGb;
 
+const driveCount = (server: Filterable) =>
+  server.driveCount ??
+  (server.hdd?.length ?? 0) +
+    (server.nvme?.length ?? 0) +
+    (server.sata?.length ?? 0);
+
 // With both asked for, either is enough: they are two ways of being cheap.
 const isCheapEnough = (server: Filterable, filter: AuctionFilter) =>
   (!filter.bargain && !filter.deal) ||
@@ -143,6 +160,7 @@ export const matchesFilter = (server: Filterable, filter: AuctionFilter) =>
     (cpuSpec(server.cpuSlug, server.cpuCount)?.cores ?? 0) >= filter.cores) &&
   isCheapEnough(server, filter) &&
   totalStorage(server) >= filter.disk &&
+  driveCount(server) >= filter.drives &&
   (!filter.ecc || server.ecc === 1) &&
   (!filter.gpu || server.gpu !== null) &&
   (filter.location === '' || server.location === filter.location) &&

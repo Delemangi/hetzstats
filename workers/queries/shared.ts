@@ -38,6 +38,7 @@ export const loadMarket = async (
       cpu: auctionServers.cpu,
       cpuCount: auctionServers.cpuCount,
       cpuSlug: auctionServers.cpuSlug,
+      driveCount: sql<number>`json_array_length(${auctionServers.hdd}) + json_array_length(${auctionServers.nvme}) + json_array_length(${auctionServers.sata})`,
       drops: auctionServers.drops,
       ecc: auctionServers.ecc,
       firstPrice: auctionServers.firstPrice,

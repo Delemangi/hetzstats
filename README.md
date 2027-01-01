@@ -20,11 +20,12 @@ All prices are stored net and without an IPv4 address. VAT and IPv4 are applied 
 
 ## How the price guidance works
 
-A server is compared with similar ones from the last 90 days: first the same configuration, then the same CPU, RAM and drive type, then the same CPU and RAM, and last any CPU with the same number of cores. The first group with at least six servers is used.
+A server is first compared with the lowest price of its exact configuration on each of the last 30 days it was on offer, when at least seven such days exist and another server like it was in the market. Otherwise it is compared with similar servers from the last 30 days: the same CPU, RAM and drive type, then the same CPU and RAM, and last any CPU with the same number of cores. The first group with at least six servers is used. Listings that were gone within the hour are left out.
 
-- **Usual price**: the median. Once six similar servers have left the auction, only their last prices count.
-- **Good price**: in the cheapest quarter and at least 5% below the median.
+- **Usual price**: the median. Among similar servers, once six have left the auction, only their last prices count.
+- **Good price**: in the cheapest quarter and at least 5% below the median, or 15% below the median wherever it falls.
 - **Above usual**: more than 5% over the median.
+- **Bargain**: at least 15% cheaper than the cheapest comparable server on offer, and not above its usual price.
 
 Leaving the auction usually means a server was rented, but Hetzner can also withdraw one. The feed does not say which.
 
