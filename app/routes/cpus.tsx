@@ -121,7 +121,7 @@ const ValueChart = ({ cpus }: { cpus: Cpu[] }) => {
       <svg
         aria-label="Geekbench score against the cheapest price of each CPU"
         height={HEIGHT}
-        role="img"
+        role="group"
         width={width}
       >
         {Array.from({ length: top / SCORE_STEP + 1 }, (_, step) => (

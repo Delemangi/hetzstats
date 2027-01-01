@@ -12,6 +12,7 @@ import { cityOf } from '@/data/locations.ts';
 import { totalStorage } from '@/lib/auction-filter.ts';
 import { drivesOf } from '@/lib/drives.ts';
 import {
+  formatDate,
   formatDateTime,
   formatDuration,
   formatEuro,
@@ -26,6 +27,7 @@ import {
   currentTime,
   databaseOf,
   DAY,
+  loadPreciseStart,
   loadTrackingStart,
 } from '~/queries/shared.ts';
 
@@ -49,16 +51,30 @@ export const loader = async ({ context, request }: Route.LoaderArgs) => {
   const now = currentTime();
   const asked = Number(new URL(request.url).searchParams.get('days'));
   const days = PERIODS.includes(asked) ? asked : DEFAULT_PERIOD;
-  const [servers, exits, since, all, vendor, location] = await Promise.all([
-    loadAuction(database, now),
-    loadExits(database, now - DAY, 500),
-    loadTrackingStart(database, now),
-    loadStats(database, now, days, 'all'),
-    loadStats(database, now, days, 'vendor'),
-    loadStats(database, now, days, 'location'),
-  ]);
+  const [servers, exits, since, all, vendor, location, timedSince] =
+    await Promise.all([
+      loadAuction(database, now),
+      loadExits(database, now - DAY, 500),
+      loadTrackingStart(database, now),
+      loadStats(database, now, days, 'all'),
+      loadStats(database, now, days, 'vendor'),
+      loadStats(database, now, days, 'location'),
+      loadPreciseStart(database, now),
+    ]);
 
-  return { all, days, exits, location, now, servers, since, vendor };
+  return {
+    all,
+    days,
+    exits,
+    // Older rows count every server listed during a day, not those on offer
+    // at one moment, so a count cannot run across the two.
+    location: location.filter(({ hour }) => hour >= timedSince),
+    now,
+    servers,
+    since,
+    timedSince,
+    vendor,
+  };
 };
 
 const line = (rows: StatRow[], pick: (row: StatRow) => number) =>
@@ -112,6 +128,7 @@ const RangeTable = ({
   slices: Slice[];
   title: string;
 }) => {
+  const toShown = usePrice();
   const rows = slices.map((slice) => ({
     ...slice,
     summary: summarize(slice.servers.map(({ price }) => price)),
@@ -155,13 +172,11 @@ const RangeTable = ({
               className="w-1/3"
               scope="col"
             >
-              <span className="flex justify-between">
+              <span className="num flex justify-between gap-2 whitespace-nowrap">
+                <span>{formatEuro(toShown(scale.low))}</span>
                 <span>
-                  <Price net={scale.low} />
-                </span>
-                <span>
-                  <Price net={scale.high} />
-                  {scale.high < highest && ' or more'}
+                  {formatEuro(toShown(scale.high))}
+                  {scale.high < highest && '+'}
                 </span>
               </span>
             </th>
@@ -169,7 +184,7 @@ const RangeTable = ({
               className="number"
               scope="col"
             >
-              Per GB memory
+              Per GB
             </th>
           </tr>
         </thead>
@@ -222,8 +237,17 @@ const bySize = (a: Slice, b: Slice) => b.servers.length - a.servers.length;
 const byKey = (a: Slice, b: Slice) => Number(a.key) - Number(b.key);
 
 const Market = ({ loaderData }: Route.ComponentProps) => {
-  const { all, days, exits, location, now, servers, since, vendor } =
-    loaderData;
+  const {
+    all,
+    days,
+    exits,
+    location,
+    now,
+    servers,
+    since,
+    timedSince,
+    vendor,
+  } = loaderData;
   const toShown = usePrice();
   const from = Math.max(now - days * DAY, all[0]?.hour ?? now);
   const summary = summarize(servers.map(({ price }) => price));
@@ -495,6 +519,9 @@ const Market = ({ loaderData }: Route.ComponentProps) => {
         }
         title="Over time"
       >
+        <p className="mb-5 max-w-prose text-muted">
+          {`Until ${formatDate(timedSince)} there is one figure a day, taken over every server listed that day. Since then there is one an hour, of the servers on offer at that moment, which leaves out the cheap ones that are gone within minutes.`}
+        </p>
         <div className="grid gap-5 lg:grid-cols-2">
           <HistoryPanel
             format={formatPrice}
@@ -523,7 +550,7 @@ const Market = ({ loaderData }: Route.ComponentProps) => {
                 ({ count }) => count,
               ),
             }))}
-            title="Servers on offer by location"
+            title={`Servers on offer by location, since ${formatDate(timedSince)}`}
             to={now}
           />
           <HistoryPanel

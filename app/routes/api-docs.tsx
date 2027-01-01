@@ -22,7 +22,10 @@ const ENDPOINTS: Array<[string, string]> = [
     '/api/v1/expect?ram=64&cores=8',
     'What auction servers matching a search went for in the last 30 days',
   ],
-  ['/api/v1/market', 'Hourly auction statistics for the last 90 days'],
+  [
+    '/api/v1/market',
+    'Auction statistics for the last 90 days: hourly, and daily before 2027',
+  ],
   ['/api/v1/changes', 'The latest 500 price and stock changes'],
   ['/api/v1/status', 'When each source was last read'],
 ];

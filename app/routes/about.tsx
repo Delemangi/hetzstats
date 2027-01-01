@@ -109,9 +109,10 @@ const About = ({ loaderData }: Route.ComponentProps) => (
     <Section title="Where the numbers come from">
       <div className="max-w-prose space-y-3">
         <p>
-          Hetzstats reads Hetzner's public price lists itself and has done so
-          since 31 Dec 2026. Nothing older is shown, so the 90-day lines and
-          usual prices fill in day by day.
+          Hetzstats reads Hetzner's public price lists itself, once a minute,
+          and has done so since 31 Dec 2026. Auction figures from before that go
+          back to October 2026 and are coarser: they know the day a server was
+          listed, not the minute.
         </p>
         <p>
           CPU benchmark scores are Geekbench 6 multi-core results from the{' '}

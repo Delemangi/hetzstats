@@ -21,6 +21,7 @@ const THEME_SCRIPT = `try{const t=JSON.parse(localStorage.getItem('hetzstats')||
 
 export const links: Route.LinksFunction = () => [
   { href: '/icon.svg', rel: 'icon', type: 'image/svg+xml' },
+  { href: '/apple-touch-icon.png', rel: 'apple-touch-icon' },
   {
     href: '/feed.xml',
     rel: 'alternate',

@@ -32,12 +32,12 @@
   --muted: light-dark(#5a606a, #9ca2ab);
   --line: light-dark(#d9dce0, #292c32);
   --track: light-dark(#cfd3d8, #33373e);
-  --tag: light-dark(#0a7a50, #4be3a4);
+  --tag: light-dark(#086c44, #4be3a4);
   --tag-ink: light-dark(#ffffff, #04140c);
-  --cheaper: light-dark(#0a7a50, #4be3a4);
+  --cheaper: light-dark(#086c44, #4be3a4);
   --dearer: light-dark(#bb3a22, #ff8069);
   --soon: light-dark(#965600, #ffb84d);
-  --link: light-dark(#0a7a50, #4be3a4);
+  --link: light-dark(#086c44, #4be3a4);
   --vent: light-dark(rgb(20 24 30 / 9%), rgb(255 255 255 / 6%));
   --bar: light-dark(#8d95a0, #6d747f);
   --kind-auction: light-dark(#b98500, #c8941a);

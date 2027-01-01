@@ -140,12 +140,15 @@ export const dropsPerHour = (
   hours: number,
 ) =>
   Array.from({ length: hours }, (_, index) => {
-    const from = now + index * HOUR;
+    // Whole hours of the clock, so a bar is the hour its label names. The
+    // first one is what is left of the current hour.
+    const from = Math.floor(now / HOUR) * HOUR + index * HOUR;
 
     return {
       at: from,
-      count: drops.filter((at) => at !== null && at >= from && at < from + HOUR)
-        .length,
+      count: drops.filter(
+        (at) => at !== null && at >= Math.max(from, now) && at < from + HOUR,
+      ).length,
     };
   });
 

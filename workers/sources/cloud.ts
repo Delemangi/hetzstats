@@ -191,7 +191,7 @@ export const parsePricing = ({
     addon(
       'backup',
       'Server backups',
-      '% of server price',
+      'of the server price',
       everywhere(pricing.server_backup.percentage),
     ),
   ];

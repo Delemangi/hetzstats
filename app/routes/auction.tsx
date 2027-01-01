@@ -362,7 +362,7 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
                   }}
                   type="button"
                 >
-                  {label} <span className="opacity-60">{count}</span>
+                  {label} <span className="opacity-75">{count}</span>
                 </button>
               );
             })}
@@ -376,7 +376,7 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
                 type="button"
               >
                 Starred{' '}
-                <span className="opacity-60">{stars.size - gone.length}</span>
+                <span className="opacity-75">{stars.size - gone.length}</span>
               </button>
             )}
           </div>
@@ -412,7 +412,7 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
               />
               Group identical
               {isGrouped && (
-                <span className="opacity-60">{leaders.length}</span>
+                <span className="opacity-75">{leaders.length}</span>
               )}
             </label>
             {isFiltered && (

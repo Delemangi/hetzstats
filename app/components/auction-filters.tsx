@@ -67,7 +67,7 @@ const ChipGroup = ({
               }}
               type="button"
             >
-              {text} <span className="opacity-60">{count}</span>
+              {text} <span className="opacity-75">{count}</span>
             </button>
           );
         })}
