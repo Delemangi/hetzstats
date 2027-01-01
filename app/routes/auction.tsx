@@ -3,6 +3,7 @@ import type { ShouldRevalidateFunctionArgs } from 'react-router';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
+import type { Expectation } from '@/lib/expect.ts';
 import type { JudgedServer } from '~/queries/auction.ts';
 
 import { AuctionFilters } from '@/components/auction-filters.tsx';
@@ -18,6 +19,7 @@ import {
   readFilter,
   totalStorage,
 } from '@/lib/auction-filter.ts';
+import { specQuery } from '@/lib/expect.ts';
 import { formatEuro } from '@/lib/format.ts';
 import { priceBands } from '@/lib/market.ts';
 import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
@@ -26,6 +28,7 @@ import { usePrice } from '@/lib/settings.ts';
 import { useStars } from '@/lib/stars.ts';
 import { summarize } from '@/lib/statistics.ts';
 import { useAutoRefresh } from '@/lib/use-auto-refresh.ts';
+import { useExpectation } from '@/lib/use-expectation.ts';
 import { loadAuction } from '~/queries/auction.ts';
 import { currentTime, databaseOf } from '~/queries/shared.ts';
 
@@ -86,11 +89,91 @@ const PRESETS: Array<[string, Record<string, string>]> = [
   ['Fast NVMe', { disk: '2000', sort: 'storage', storage: 'nvme' }],
 ];
 
+const TOLERANCE = 1.05;
+
+const standingOf = (lowest: number, { catchable, standing }: Expectation) => {
+  if (lowest <= catchable * TOLERANCE) {
+    return ['text-cheaper', 'as low as it gets on a typical day'];
+  }
+
+  if (standing === null) {
+    return ['', 'above the lowest of a typical day'];
+  }
+
+  return lowest <= standing.median * TOLERANCE
+    ? ['', 'about what it usually is']
+    : ['text-dearer', 'more than usual, so waiting may pay off'];
+};
+
+// What the cheapest server of a search usually costs, so today's can be
+// judged.
+const Expected = ({
+  found,
+  lowest,
+}: {
+  found: Expectation | null;
+  lowest: null | number;
+}) => (
+  <div className="panel mt-6">
+    <h2 className="text-sm text-muted">
+      What to expect to pay for this, from the last 30 days
+    </h2>
+    {found === null ? (
+      <p className="mt-1.5">
+        A server like this was on offer on too few days to say what is usual.
+      </p>
+    ) : (
+      <>
+        <p className="mt-1.5 text-lg">
+          {found.standing !== null && (
+            <>
+              On any day, the cheapest one costs{' '}
+              <strong className="num">
+                <Price net={found.standing.low} />
+                {found.standing.high > found.standing.low && (
+                  <>
+                    {' '}
+                    to <Price net={found.standing.high} />
+                  </>
+                )}
+              </strong>
+              .{' '}
+            </>
+          )}
+          Cheaper ones turn up and are gone within hours, on a typical day from{' '}
+          <strong className="num text-cheaper">
+            <Price net={found.catchable} />
+          </strong>
+          .
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          {lowest !== null && (
+            <>
+              Today&apos;s cheapest is{' '}
+              <span className={`font-semibold ${standingOf(lowest, found)[0]}`}>
+                {standingOf(lowest, found)[1]}
+              </span>
+              .{' '}
+            </>
+          )}
+          {found.days < found.window
+            ? `One was on offer on ${found.days} of ${found.window} days. `
+            : ''}
+          The first price is for servers that stayed a day or more, over the
+          middle half of days. An alert for this search catches the short-lived
+          ones.
+        </p>
+      </>
+    )}
+  </div>
+);
+
 const Auction = ({ loaderData }: Route.ComponentProps) => {
   const { now, servers } = loaderData;
   const [params, setParams] = useSearchParams();
   const { stars } = useStars();
   const toShown = usePrice();
+  const expectation = useExpectation(specQuery(params));
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [paging, setPaging] = useState({ limit: PAGE, query: '' });
 
@@ -98,6 +181,13 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
 
   const filter = readFilter(params);
   const isStarredOnly = params.get('starred') === '1';
+  // The cheapest server with this hardware, whatever price cap is set.
+  const ofSpec = servers
+    .filter((server) =>
+      matchesFilter(server, { ...filter, bargain: false, deal: false, max: 0 }),
+    )
+    .map(({ price }) => price);
+  const cheapestOfSpec = ofSpec.length === 0 ? null : Math.min(...ofSpec);
   const sortKey = params.get('sort') ?? DEFAULT_SORT;
   const [, sortBy] = SORTS[sortKey] ?? [
     '',
@@ -234,6 +324,13 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
               />
             )}
           </div>
+
+          {expectation !== null && (
+            <Expected
+              found={expectation.data}
+              lowest={cheapestOfSpec}
+            />
+          )}
 
           <div className="mt-8 flex flex-wrap items-center gap-2">
             {PRESETS.map(([label, preset]) => {

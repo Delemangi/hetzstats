@@ -2,7 +2,7 @@ import type { RouterContextProvider } from 'react-router';
 
 import { and, asc, gt, isNull, or, sql } from 'drizzle-orm';
 
-import type { MarketServer } from '../../app/lib/guidance.ts';
+import type { MarketRow } from '../../app/lib/expect.ts';
 import type { Database } from '../db/client.ts';
 
 import { cloudflareContext } from '../context.ts';
@@ -20,14 +20,14 @@ export const databaseOf = (context: Readonly<RouterContextProvider>) =>
 export const currentTime = () => Math.floor(Date.now() / 1_000);
 
 const MARKET_CACHE_SECONDS = 300;
-let cachedMarket: null | { at: number; servers: MarketServer[] } = null;
+let cachedMarket: null | { at: number; servers: MarketRow[] } = null;
 
 // Every auction server of the last 30 days, kept in memory for 5 minutes.
 // Older ones say little about today's prices, which drift over a quarter.
 export const loadMarket = async (
   database: Database,
   now: number,
-): Promise<MarketServer[]> => {
+): Promise<MarketRow[]> => {
   if (cachedMarket !== null && now - cachedMarket.at < MARKET_CACHE_SECONDS) {
     return cachedMarket.servers;
   }
@@ -39,6 +39,7 @@ export const loadMarket = async (
       cpuCount: auctionServers.cpuCount,
       cpuSlug: auctionServers.cpuSlug,
       drops: auctionServers.drops,
+      ecc: auctionServers.ecc,
       firstPrice: auctionServers.firstPrice,
       firstSeen: auctionServers.firstSeen,
       gpu: auctionServers.gpu,
@@ -48,6 +49,7 @@ export const loadMarket = async (
       leftAt: sql<
         null | number
       >`coalesce(${auctionServers.leftAt}, ${auctionServers.missingSince})`,
+      location: auctionServers.location,
       nvmeGb: auctionServers.nvmeGb,
       price: auctionServers.price,
       ramGb: auctionServers.ramGb,

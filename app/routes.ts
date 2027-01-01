@@ -26,6 +26,7 @@ export default [
     route('*', 'routes/not-found.tsx'),
   ]),
   route('api/v1/push', 'routes/api/push.ts'),
+  route('api/v1/expect', 'routes/api/expect.ts'),
   route('api/v1/:resource', 'routes/api/resource.ts'),
   route('api/v1/auction/:id', 'routes/api/auction-server.ts'),
   route('api/v1/products/:kind/:name', 'routes/api/product.ts'),
