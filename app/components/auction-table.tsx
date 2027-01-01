@@ -95,6 +95,15 @@ const Judgement = ({ server }: { server: JudgedServer }) => {
           , {differenceText(guidance.difference)}
         </span>
       </span>
+      {server.twin !== null && (
+        <span className="mt-1 block whitespace-nowrap text-sm text-muted">
+          The same for{' '}
+          <Price
+            ipv4={server.ipv4Price}
+            net={server.twin.price}
+          />
+        </span>
+      )}
     </>
   );
 };

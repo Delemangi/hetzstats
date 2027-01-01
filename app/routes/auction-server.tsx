@@ -90,6 +90,22 @@ const Judgement = ({ server }: { server: JudgedServer }) => {
         price={server.price}
         summary={guidance.summary}
       />
+      {server.twin !== null && (
+        <p className="mt-4 max-w-prose">
+          <Link
+            className="text-link"
+            to={`/auction/${server.twin.id}`}
+          >
+            An identical server
+          </Link>{' '}
+          is on offer for{' '}
+          <Price
+            ipv4={server.ipv4Price}
+            net={server.twin.price}
+          />
+          .
+        </p>
+      )}
       {guidance.exits !== null && !isGone && (
         <p className="mt-4 max-w-prose">
           Wait or buy? Half of the servers like this were gone

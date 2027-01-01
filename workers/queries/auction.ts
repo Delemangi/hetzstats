@@ -25,6 +25,9 @@ export type JudgedServer = AuctionServer & {
   nextPrice: null | number;
   // Lowest price of this configuration over 90 days, oldest first.
   trend: Array<null | number>;
+  // The cheapest identical server on offer for less, which explains a price
+  // above usual better than a percentage does.
+  twin: null | { id: number; price: number };
 };
 
 const judgeWith = (
@@ -63,6 +66,16 @@ const judgeWith = (
         (guidance === null || guidance.verdict === 'good'),
       nextPrice,
       trend: toTrend(lows, server.price, now),
+      twin:
+        server.leftAt === null
+          ? (peers
+              .filter(
+                (peer) => peer.leftAt === null && peer.price < server.price,
+              )
+              .map(({ id, price }) => ({ id, price }))
+              .toSorted((a, b) => a.price - b.price || a.id - b.id)
+              .at(0) ?? null)
+          : null,
     };
   };
 };
