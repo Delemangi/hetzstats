@@ -323,7 +323,8 @@
   }
 
   /* One cabinet per price band. On wide screens they stand side by side and
-     fill from the bottom, so the row reads as a bar chart made of servers. */
+     fill from the top in reading order, cheapest first, so the row reads as a
+     bar chart made of servers. */
   .cabinet {
     align-items: center;
     display: flex;
@@ -395,13 +396,11 @@
     }
 
     .cabinet-label {
-      order: 0;
       text-align: center;
       width: auto;
     }
 
     .rack {
-      flex-wrap: wrap-reverse;
       min-height: 8rem;
       padding: 8px 10px;
     }

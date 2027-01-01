@@ -26,6 +26,8 @@ const LEGEND: Array<[className: string, text: string]> = [
   ['key key-off', 'Too small, or elsewhere'],
 ];
 
+const ORDER_NOTE = 'In each cabinet the cheapest server is at the top left.';
+
 type Active = { left: number; top: number; unit: RackUnit };
 
 const standingOf = (unit: RackUnit): [className: string, text: string] => {
@@ -126,7 +128,7 @@ const countText = (lit: number, total: number) => {
 };
 
 // The whole auction as a row of cabinets, one per price band, each filled from
-// the bottom with one sled per server. What does not fit the need goes dark.
+// the top left with one sled per server, cheapest first. What does not fit the need goes dark.
 export const RackWall = ({
   bestHref,
   need,
@@ -216,7 +218,7 @@ export const RackWall = ({
           ))}
         </ul>
       </div>
-      <div className="mb-5 flex flex-wrap gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-2">
         <button
           aria-pressed={city === null}
           className="chip"
@@ -251,6 +253,9 @@ export const RackWall = ({
             </span>
           </button>
         ))}
+        <p className="ms-auto text-sm text-muted max-lg:basis-full">
+          {ORDER_NOTE}
+        </p>
       </div>
       <div
         className="relative grid gap-1.5 lg:grid-cols-10"
