@@ -233,12 +233,12 @@ describe('guideFromDays', () => {
     });
   });
 
-  it('draws ninety days as thirty points that end at the price now', () => {
+  it('draws thirty days as thirty points that end at the price now', () => {
     const trend = toTrend(days(10), 95, 1_000 * DAY + 60);
 
     expect(trend).toHaveLength(30);
     expect(trend.at(-1)).toBe(95);
-    expect(trend.at(-2)).toBe(100);
+    expect(trend.at(-2)).toBe(101);
     expect(trend[0]).toBeNull();
   });
 });

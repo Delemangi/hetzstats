@@ -129,7 +129,7 @@ test('auction filters narrow the list and stay in the address', async ({
 
 const DAYS_COMPARED = /on each of the \d+ days/u;
 
-test('a server is judged against its last 90 days', async ({ page }) => {
+test('a server is judged against its last 30 days', async ({ page }) => {
   await open(page, '/auction/1000');
   await expect(page.getByRole('heading', { name: 'Good price' })).toBeVisible();
   await expect(page.getByText(DAYS_COMPARED)).toBeVisible();

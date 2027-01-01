@@ -206,7 +206,7 @@ export type DailyLow = { day: number; lowest: number };
 // A week of days says more than a handful of similar servers.
 const MIN_DAYS = 7;
 const RECENT_DAYS = 30;
-const BUCKET_DAYS = 3;
+const BUCKET_DAYS = 1;
 const BUCKETS = 30;
 
 // What a configuration cost at least on each of the last 30 days, taken
@@ -269,7 +269,7 @@ export const guideFromDays = (
   };
 };
 
-// Ninety days as thirty points for a small chart, ending at today's price.
+// Thirty days as thirty points for a small chart, ending at today's price.
 export const toTrend = (lows: DailyLow[], price: number, now: number) => {
   const today = Math.floor(now / DAY);
   const buckets = new Map<number, number>();

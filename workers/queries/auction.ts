@@ -23,7 +23,8 @@ export type JudgedServer = AuctionServer & {
   isBargain: boolean;
   // Price of the cheapest comparable server.
   nextPrice: null | number;
-  // Lowest price of this configuration over 90 days, oldest first.
+  // What this configuration cost at least on each of the last 30 days among
+  // servers that stayed, oldest first. The same figures the verdict uses.
   trend: Array<null | number>;
   // The cheapest identical server on offer for less, which explains a price
   // above usual better than a percentage does.
@@ -49,9 +50,10 @@ const judgeWith = (
       (peer) => peer.id !== server.id && stoodLong(peer),
     );
 
+    const standing = standingLows(peers, lows, now);
     const guidance = guideFromDays(
       server.price,
-      hasOthers ? standingLows(peers, lows, now) : [],
+      hasOthers ? standing : [],
       guide(server, market, trackingSince),
     );
 
@@ -65,7 +67,7 @@ const judgeWith = (
         isBargain(server.price, nextPrice) &&
         (guidance === null || guidance.verdict === 'good'),
       nextPrice,
-      trend: toTrend(lows, server.price, now),
+      trend: toTrend(standing, server.price, now),
       twin:
         server.leftAt === null
           ? (peers
