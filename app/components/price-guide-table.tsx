@@ -23,7 +23,7 @@ export const PriceGuideTable = ({ rows }: { rows: PriceGuideRow[] }) => {
           <tr>
             <th scope="col">CPU and memory</th>
             <th
-              className="number"
+              className="number max-md:hidden"
               scope="col"
             >
               Good below
@@ -81,7 +81,7 @@ export const PriceGuideTable = ({ rows }: { rows: PriceGuideRow[] }) => {
                     {spec !== null && `, ${spec.cores} cores, ${spec.year}`}
                   </span>
                 </th>
-                <td className="number">
+                <td className="number max-md:hidden">
                   <span className="best font-medium">
                     <Price
                       ipv4={IPV4}
@@ -94,6 +94,13 @@ export const PriceGuideTable = ({ rows }: { rows: PriceGuideRow[] }) => {
                     ipv4={IPV4}
                     net={row.summary.median}
                   />
+                  <span className="narrow block text-sm font-normal text-muted md:hidden">
+                    good below{' '}
+                    <Price
+                      ipv4={IPV4}
+                      net={goodPrice(row.summary)}
+                    />
+                  </span>
                 </td>
                 <td className="max-md:hidden">
                   <RangeBar

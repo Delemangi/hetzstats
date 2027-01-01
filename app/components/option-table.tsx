@@ -14,9 +14,12 @@ const PERCENT = 100;
 // Servers of any kind, with what they cost in total over a rental.
 export const OptionTable = ({
   months,
+  more,
   options,
 }: {
   months: number;
+  // How many similar servers each row stands for, by id.
+  more?: Map<string, number>;
   options: RentalOption[];
 }) => {
   const { settings } = useSettings();
@@ -88,6 +91,8 @@ export const OptionTable = ({
                     style={{ background: kindColor(option.kind) }}
                   />
                   {option.kind}
+                  {(more?.get(option.id) ?? 0) > 0 &&
+                    `, ${more?.get(option.id)} more like it, none cheaper`}
                 </span>
                 <span className="narrow block text-sm md:hidden">
                   {option.cores ?? '?'}{' '}

@@ -202,7 +202,10 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
           }
           title="Recent changes"
         >
-          <ChangeList changes={changes} />
+          <ChangeList
+            changes={changes}
+            hasName={false}
+          />
         </Section>
       )}
     </>

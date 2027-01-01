@@ -17,11 +17,18 @@ const toneOf = ({ field, newValue, oldValue }: ChangeEvent) => {
   return isGood === (field !== 'deprecated') ? 'text-cheaper' : 'text-dearer';
 };
 
-export const ChangeList = ({ changes }: { changes: ChangeEvent[] }) => (
+export const ChangeList = ({
+  changes,
+  hasName = true,
+}: {
+  changes: ChangeEvent[];
+  // Off on a product's own page, where every row would repeat its name.
+  hasName?: boolean;
+}) => (
   <ol className="divide-y divide-line">
     {changes.map((change) => (
       <li
-        className="grid gap-x-5 gap-y-0.5 py-3 sm:grid-cols-[10rem_9rem_1fr_auto]"
+        className={`grid gap-x-5 gap-y-0.5 py-3 ${hasName ? 'sm:grid-cols-[10rem_9rem_1fr_auto]' : 'sm:grid-cols-[10rem_1fr_auto]'}`}
         key={change.id}
       >
         <time
@@ -30,12 +37,14 @@ export const ChangeList = ({ changes }: { changes: ChangeEvent[] }) => (
         >
           {formatDateTime(change.at)}
         </time>
-        <Link
-          className="text-link font-semibold"
-          to={hrefOf(change.kind, change.productId)}
-        >
-          {change.name}
-        </Link>
+        {hasName && (
+          <Link
+            className="text-link font-semibold"
+            to={hrefOf(change.kind, change.productId)}
+          >
+            {change.name}
+          </Link>
+        )}
         <span>
           <span className={`font-semibold ${toneOf(change)}`}>
             {describeChange(change)}

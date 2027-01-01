@@ -45,7 +45,25 @@ const Compare = ({ loaderData }: Route.ComponentProps) => {
 
     return option === undefined ? [] : [option];
   });
-  const shown = matches.slice(0, SHOWN);
+  // Many auction servers differ only in their drives. The cheapest of each
+  // name and memory size stands for the rest.
+  const more = new Map<string, number>();
+  const firstOf = new Map<string, string>();
+  const distinct = matches.filter((option) => {
+    const key = `${option.kind} ${option.name} ${option.ramGb}`;
+    const first = firstOf.get(key);
+
+    if (first === undefined) {
+      firstOf.set(key, option.id);
+
+      return true;
+    }
+
+    more.set(first, (more.get(first) ?? 0) + 1);
+
+    return false;
+  });
+  const shown = distinct.slice(0, SHOWN);
 
   return (
     <>
@@ -117,9 +135,9 @@ const Compare = ({ loaderData }: Route.ComponentProps) => {
         aria-live="polite"
         className="mb-2 mt-12 text-muted"
       >
-        {matches.length > SHOWN
-          ? `${SHOWN} cheapest of ${matches.length} matches`
-          : `${matches.length} matches`}
+        {distinct.length > SHOWN
+          ? `The ${SHOWN} cheapest of ${matches.length} matches, one row per server and memory size`
+          : `${matches.length} matches, one row per server and memory size`}
       </p>
 
       {matches.length === 0 ? (
@@ -129,6 +147,7 @@ const Compare = ({ loaderData }: Route.ComponentProps) => {
       ) : (
         <OptionTable
           months={months}
+          more={more}
           options={shown}
         />
       )}

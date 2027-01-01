@@ -145,10 +145,10 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
                 Setup fee
               </th>
               <th
-                className="w-1/5"
+                className="w-1/5 whitespace-nowrap"
                 scope="col"
               >
-                Per month in year one
+                Monthly in year one
               </th>
               <th scope="col">In the auction, as large or larger</th>
             </tr>

@@ -116,7 +116,7 @@ const ConfigHistory = ({
   return lows.length < 2 ? null : (
     <Section
       intro="The lowest price of the day for a server with this CPU, memory and drives."
-      title="This configuration over 90 days"
+      title="What this configuration has cost"
     >
       <div className="panel">
         <StepChart

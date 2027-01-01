@@ -183,7 +183,10 @@ const DedicatedModel = ({ loaderData }: Route.ComponentProps) => {
 
       {changes.length > 0 && (
         <Section title="Recent changes">
-          <ChangeList changes={changes} />
+          <ChangeList
+            changes={changes}
+            hasName={false}
+          />
         </Section>
       )}
     </>

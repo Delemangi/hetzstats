@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ShouldRevalidateFunctionArgs } from 'react-router';
 
 import { Link } from 'react-router';
@@ -7,9 +8,8 @@ import type { JudgedServer } from '~/queries/auction.ts';
 
 import { BargainList } from '@/components/bargain-list.tsx';
 import { ChangeList } from '@/components/change-list.tsx';
-import { MemoryTiers } from '@/components/memory-tiers.tsx';
 import { NeedControls } from '@/components/need-controls.tsx';
-import { Figures, Section } from '@/components/page.tsx';
+import { Section } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
 import { RackWall } from '@/components/rack-wall.tsx';
 import { RangeBar } from '@/components/range-bar.tsx';
@@ -18,7 +18,7 @@ import { MILESTONES } from '@/data/milestones.ts';
 import { compareText } from '@/lib/collator.ts';
 import { drivesOf } from '@/lib/drives.ts';
 import { formatDate, formatGb } from '@/lib/format.ts';
-import { cheapestByMemory, KINDS, rankByCost } from '@/lib/market.ts';
+import { KINDS, rankByCost } from '@/lib/market.ts';
 import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
 import { toRackUnit } from '@/lib/rack.ts';
 import { useSettings } from '@/lib/settings.ts';
@@ -34,12 +34,10 @@ import { currentTime, databaseOf } from '~/queries/shared.ts';
 
 import type { Route } from './+types/home';
 
-const TIERS = [4, 8, 16, 32, 64, 128, 256];
 const TIER_MONTHS = 12;
 const SHOWN_DEALS = 5;
 const SHOWN_BARGAINS = 5;
 const SHOWN_CHANGES = 6;
-const GB_PER_TB = 1_000;
 
 export const meta: Route.MetaFunction = () => [
   { title: 'Hetzstats: Hetzner prices, stock and auction history' },
@@ -101,6 +99,62 @@ const unitOf = ({ kind }: RentalOption, count: number) => {
 
   return count === 1 ? 'core' : 'cores';
 };
+
+const pricesOf = (options: RentalOption[], kind: RentalOption['kind']) =>
+  options
+    .filter((option) => option.kind === kind)
+    .map(({ monthly }) => monthly);
+
+// One of the three kinds of server, with what it is and what it costs.
+const Doorway = ({
+  first,
+  from,
+  kind,
+  second,
+  text,
+  title,
+  to,
+}: {
+  first: ReactNode;
+  from: number;
+  kind: 'auction' | 'cloud' | 'dedicated';
+  second: ReactNode;
+  text: string;
+  title: string;
+  to: string;
+}) => (
+  <Link
+    className="panel group flex flex-col transition-colors hover:border-muted"
+    to={to}
+  >
+    <h3 className="flex items-center gap-2.5 text-xl">
+      <span
+        aria-hidden="true"
+        className="size-2.5 rounded-full"
+        style={{ background: `var(--kind-${kind})` }}
+      />
+      {title}
+    </h3>
+    <p className="mt-2 text-muted">{text}</p>
+    <p className="mt-5">
+      <span className="text-sm text-muted">from </span>
+      <span className="num text-3xl font-medium">
+        <Price net={from} />
+      </span>
+      <span className="text-sm text-muted"> a month</span>
+    </p>
+    <ul className="mt-4 space-y-1 border-t border-line pt-4 text-sm">
+      <li>{first}</li>
+      <li>{second}</li>
+    </ul>
+    <span className="text-link mt-5 self-start">
+      See{' '}
+      {title === 'Server auction'
+        ? 'the auction'
+        : `${title.toLowerCase()} servers`}
+    </span>
+  </Link>
+);
 
 const Answer = ({
   option,
@@ -234,7 +288,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
 
     return option === undefined ? [] : [option];
   });
-  const auction = options.filter(({ kind }) => kind === 'Auction');
+  const newServers = options.filter(({ kind }) => kind === 'Dedicated');
   const cells = cloud.flatMap(({ offers }) => offers);
   const inStock = cells.filter(({ available }) => available === 1).length;
   const soldOut = cloud.filter(({ offers }) =>
@@ -297,68 +351,57 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
         </div>
       </div>
 
-      <div className="border-b border-line py-8">
-        <Figures
-          items={[
-            {
-              label: 'Servers in the auction',
-              note: (
-                <>
-                  Half cost <Price net={auctionSummary.median} /> or less
-                </>
-              ),
-              value: auctionSummary.count,
-            },
-            {
-              label: 'Cloud types in stock',
-              note: `of all types and locations, ${soldOut} sold out everywhere`,
-              value: `${Math.round((inStock / (cells.length || 1)) * 100)}%`,
-            },
-            {
-              label: 'Cheapest GB of memory',
-              note: 'per month, auction',
-              value: (
-                <Price
-                  net={lowest(
-                    auction.map(({ monthly, ramGb }) => monthly / ramGb),
-                  )}
-                />
-              ),
-            },
-            {
-              label: 'Cheapest TB of storage',
-              note: 'per month, auction',
-              value: (
-                <Price
-                  net={lowest(
-                    auction
-                      .filter(({ diskGb }) => diskGb > 0)
-                      .map(
-                        ({ diskGb, monthly }) => (monthly / diskGb) * GB_PER_TB,
-                      ),
-                  )}
-                />
-              ),
-            },
-            {
-              label: 'Cheapest physical core',
-              note: 'per month, auction or new',
-              value: (
-                <Price
-                  net={lowest(
-                    options
-                      .filter(({ kind }) => kind !== 'Cloud')
-                      // An unknown core count can never be the cheapest.
-                      .map(({ cores, monthly }) =>
-                        cores === null ? Infinity : monthly / cores,
-                      ),
-                  )}
-                />
-              ),
-            },
-          ]}
-        />
-      </div>
+      <Section
+        aside={
+          <Link
+            className="text-link"
+            to="/auction/worth"
+          >
+            Which is cheapest for what I need?
+          </Link>
+        }
+        title="Three ways to rent a server at Hetzner"
+      >
+        <div className="grid gap-4 md:grid-cols-3">
+          <Doorway
+            first={`${auctionSummary.count} servers on offer right now`}
+            from={auctionSummary.min}
+            kind="auction"
+            second={
+              <>
+                Half of them cost <Price net={auctionSummary.median} /> or less
+              </>
+            }
+            text="Used dedicated servers at a lower price. No setup fee, and the price falls until someone takes it."
+            title="Server auction"
+            to="/auction"
+          />
+          <Doorway
+            first={`${Math.round((inStock / (cells.length || 1)) * 100)}% of types and locations in stock`}
+            from={lowest(pricesOf(options, 'Cloud'))}
+            kind="cloud"
+            second={`${soldOut} types sold out everywhere`}
+            text="Virtual servers billed by the hour and ready in seconds. Small ones are often sold out."
+            title="Cloud"
+            to="/cloud"
+          />
+          <Doorway
+            first={`${newServers.length} models on sale`}
+            from={lowest(pricesOf(options, 'Dedicated'))}
+            kind="dedicated"
+            second={
+              <>
+                Setup fee from{' '}
+                <Price net={lowest(newServers.map(({ setup }) => setup))} />,
+                paid once
+              </>
+            }
+            text="New hardware at fixed prices. The setup fee makes short rentals expensive."
+            title="Dedicated"
+            to="/dedicated"
+          />
+        </div>
+      </Section>
 
       <div className="grid gap-x-14 lg:grid-cols-2">
         <Section
@@ -397,21 +440,6 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
           )}
         </Section>
       </div>
-
-      <Section
-        intro={`Average price per month over ${TIER_MONTHS} months, setup fee included. The cheapest is green.`}
-        title="Cloud, dedicated or auction?"
-      >
-        <MemoryTiers
-          months={TIER_MONTHS}
-          tiers={cheapestByMemory(
-            options,
-            TIERS,
-            TIER_MONTHS,
-            settings.hasIpv4,
-          )}
-        />
-      </Section>
 
       <Section
         aside={
