@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router';
+
 import { Alternatives } from '@/components/alternatives.tsx';
 import { ChangeList } from '@/components/change-list.tsx';
 import { Facts, PageHeader, Section } from '@/components/page.tsx';
@@ -70,6 +72,7 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
   const { alternatives, changes, gaps, history, now, offers, product } =
     loaderData;
   const { specs } = product;
+  const { hash } = useLocation();
   const listed = offers.filter((offer) => offer.listed === 1);
   const inStock = listed.filter(({ available }) => available === 1);
   const cheapest = inStock.toSorted(
@@ -105,38 +108,6 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
         ]}
       />
 
-      <Alternatives {...alternatives} />
-
-      <Section title="Price history">
-        <PriceHistory
-          now={now}
-          series={history['priceMonthly'] ?? []}
-          title={`Monthly price of ${product.name} per location`}
-        />
-      </Section>
-
-      <Section
-        aside={<span className="text-muted">Share of time in stock</span>}
-        title={`Stock, up to ${STOCK_DAYS} days`}
-      >
-        <div className="panel">
-          {(history['available'] ?? []).map(({ location, points }) => (
-            <StockStrip
-              from={from}
-              gaps={gaps}
-              key={location}
-              label={cityOf(location)}
-              points={points}
-              to={now}
-            />
-          ))}
-          <p className="mt-3 text-sm text-muted">
-            {formatDate(from)} to now. Green is in stock, grey is sold out,
-            hatched was not recorded.
-          </p>
-        </div>
-      </Section>
-
       <Section title="Locations">
         <div className="table-scroll">
           <table>
@@ -153,7 +124,13 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
             </thead>
             <tbody>
               {listed.map((offer) => (
-                <tr key={offer.location}>
+                <tr
+                  aria-current={
+                    hash === `#${offer.location}` ? 'location' : undefined
+                  }
+                  id={offer.location}
+                  key={offer.location}
+                >
                   <th scope="row">
                     <span className="text-base text-ink">
                       {cityOf(offer.location)}
@@ -212,6 +189,38 @@ const CloudType = ({ loaderData }: Route.ComponentProps) => {
           </table>
         </div>
         <PushAlertList />
+      </Section>
+
+      <Alternatives {...alternatives} />
+
+      <Section title="Price history">
+        <PriceHistory
+          now={now}
+          series={history['priceMonthly'] ?? []}
+          title={`Monthly price of ${product.name} per location`}
+        />
+      </Section>
+
+      <Section
+        aside={<span className="text-muted">Share of time in stock</span>}
+        title={`Stock, up to ${STOCK_DAYS} days`}
+      >
+        <div className="panel">
+          {(history['available'] ?? []).map(({ location, points }) => (
+            <StockStrip
+              from={from}
+              gaps={gaps}
+              key={location}
+              label={cityOf(location)}
+              points={points}
+              to={now}
+            />
+          ))}
+          <p className="mt-3 text-sm text-muted">
+            {formatDate(from)} to now. Green is in stock, grey is sold out,
+            hatched was not recorded.
+          </p>
+        </div>
       </Section>
 
       {changes.length > 0 && (

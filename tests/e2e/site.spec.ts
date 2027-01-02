@@ -113,7 +113,11 @@ test('auction filters narrow the list and stay in the address', async ({
     await toggle.click();
   }
 
-  await page
+  const sheet = page.getByRole('dialog', { name: 'Filter servers' });
+  const filters = (await sheet.isVisible())
+    ? sheet
+    : page.getByRole('complementary', { name: 'Filters' });
+  await filters
     .getByRole('group', { name: 'Memory' })
     .getByRole('button', { name: '128 GB+' })
     .click();
@@ -122,7 +126,10 @@ test('auction filters narrow the list and stay in the address', async ({
   await expect(
     page.getByRole('link', { name: 'Get this search as a feed' }),
   ).toHaveAttribute('href', RAM_FILTER);
-  await page.getByLabel('Net price up to').fill('10');
+  await filters.getByLabel('Net price up to').fill('10');
+  if (await sheet.isVisible()) {
+    await sheet.getByRole('button', { name: 'Show 0 servers' }).click();
+  }
   await page.getByRole('button', { name: 'Clear all filters' }).click();
   await expect(rows).toHaveCount(9);
 });
@@ -256,4 +263,86 @@ test('alerts take only addresses of browser push services', async ({
   expect([400, 503]).toContain(refused.status());
   expect(removed.status()).toBe(200);
   expect(worker.headers()['content-type']).toContain('javascript');
+});
+
+test('auction presets retain compatible filters and saved searches survive reload', async ({
+  page,
+}) => {
+  await open(page, '/auction?ram=128&group=0');
+  await page.getByRole('button', { name: 'Many cores' }).click();
+  await expect(page).toHaveURL((url) => url.searchParams.get('cores') === '12');
+  const params = new URL(page.url()).searchParams;
+  expect(params.get('group')).toBe('0');
+  expect(params.get('ram')).toBe('128');
+  await page.getByRole('button', { exact: true, name: 'Save search' }).click();
+  await page.reload();
+  await page.getByText('Saved searches (1)').click();
+  await expect(page.getByRole('link', { name: '128 GB memory' })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove 128 GB' }).click();
+  await expect(page).not.toHaveURL(RAM_FILTER);
+});
+
+test('a selection is shareable and independent of filters', async ({
+  page,
+}) => {
+  await open(page, '/auction');
+  await page.getByLabel('Compare server 1000').click();
+  await expect(page.getByLabel('Compare server 1000')).toBeChecked();
+  await page.getByLabel('Compare server 2000').click();
+  await expect(page.getByLabel('Compare server 2000')).toBeChecked();
+  await page.reload();
+  await page.getByRole('button', { name: 'Compare (2)' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Compare servers · 2' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Remove server 1000' }).click();
+  await expect(page.getByLabel('Compare server 1000')).not.toBeChecked();
+});
+
+test('comparison recovers when all kinds are excluded', async ({ page }) => {
+  await open(page, '/compare?without=Auction,Cloud,Dedicated');
+  await expect(page.getByText('Choose a server type')).toBeVisible();
+  await page.getByRole('button', { name: 'Include all types' }).click();
+  await expect(page.getByRole('table')).toBeVisible();
+});
+
+test('small screens keep the sort and active navigation visible', async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 720, width: 320 });
+  await open(page, '/auction');
+  await expect(page.getByRole('combobox', { name: 'Sort' })).toBeInViewport({
+    ratio: 1,
+  });
+  await open(page, '/cpus');
+  await expect(
+    page.getByRole('navigation', { name: 'Auction' }).getByText('CPUs'),
+  ).toBeInViewport({ ratio: 1 });
+});
+
+test('home and dedicated estimates follow rental duration', async ({
+  page,
+}) => {
+  await open(page, '/?cores=8&ram=64&months=1');
+  await expect(page.locator('h1')).toContainText('€220.00');
+  await page.getByLabel('Rent it for').fill('4');
+  await expect(page.locator('h1')).toContainText('€110.00');
+  await open(page, '/dedicated');
+  await page.getByLabel('Rent it for').selectOption('1');
+  await expect(page.getByRole('table')).toContainText('€220.00');
+});
+
+test('CPU search and stock cells lead to the relevant data', async ({
+  page,
+}) => {
+  await open(page, '/cpus');
+  await page.getByRole('searchbox').fill('8700');
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await open(page, '/cloud');
+  await page
+    .getByRole('link', { name: 'CX23 in Falkenstein, in stock' })
+    .click();
+  const selected = page.locator('tr[aria-current="location"]');
+  await expect(selected).toContainText('Falkenstein');
+  await expect(selected).toBeInViewport();
 });

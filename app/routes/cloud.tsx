@@ -243,7 +243,7 @@ const Cloud = ({ loaderData }: Route.ComponentProps) => {
       <h2 className="mb-1 mt-12 text-lg">Stock at a glance</h2>
       <p className="mb-4 text-muted">
         A lit dot is in stock, a ring is sold out, and nothing means it is not
-        sold there.
+        sold there. Select a dot or ring for prices and alerts.
       </p>
       <StockGrid products={products} />
       <h2 className="mb-4 mt-12 text-lg">Types in stock by location</h2>
@@ -251,6 +251,7 @@ const Cloud = ({ loaderData }: Route.ComponentProps) => {
         {LOCATION_ORDER.map((location) => {
           const here = offers.filter((offer) => offer.location === location);
           const count = here.filter(isInStock).length;
+          if (here.length === 0) return null;
 
           return (
             <li key={location}>

@@ -22,12 +22,15 @@ const stateOf = (product: ProductWithOffers, location: string) => {
 // Every cloud type against every location, small enough to take in at once.
 export const StockGrid = ({ products }: { products: ProductWithOffers[] }) => (
   <div className="relative overflow-x-auto pb-1">
-    <table className="w-full min-w-3xl table-fixed border-collapse">
+    <table
+      className="w-full table-fixed border-collapse"
+      style={{ minWidth: 96 + products.length * 40 }}
+    >
       <caption className="sr-only">Cloud stock by type and location</caption>
       <thead>
         <tr>
           <th
-            className="w-24"
+            className="sticky left-0 bg-paper w-24"
             scope="col"
           >
             <span className="sr-only">Location</span>
@@ -39,7 +42,11 @@ export const StockGrid = ({ products }: { products: ProductWithOffers[] }) => (
               scope="col"
             >
               <Link
-                className="narrow inline-block rotate-180 text-sm [writing-mode:vertical-rl] hover:underline"
+                className={
+                  products.length > 5
+                    ? 'narrow inline-block rotate-180 text-sm [writing-mode:vertical-rl] hover:underline'
+                    : 'narrow text-sm hover:underline'
+                }
                 to={`/${id.replace(':', '/')}`}
               >
                 {name}
@@ -55,7 +62,7 @@ export const StockGrid = ({ products }: { products: ProductWithOffers[] }) => (
             key={location}
           >
             <th
-              className="narrow text-start text-sm font-normal text-muted"
+              className="sticky left-0 bg-paper narrow text-start text-sm font-normal text-muted"
               scope="row"
             >
               {cityOf(location)}
@@ -68,12 +75,18 @@ export const StockGrid = ({ products }: { products: ProductWithOffers[] }) => (
                   className="p-0 text-center"
                   key={product.id}
                 >
-                  <span
-                    className={`inline-block ${className}`}
-                    title={`${product.name} in ${cityOf(location)}: ${text}`}
-                  >
-                    <span className="sr-only">{text}</span>
-                  </span>
+                  {className !== '' && (
+                    <Link
+                      className="grid min-h-10 place-items-center rounded hover:bg-raised focus-visible:bg-raised"
+                      title={`${product.name} in ${cityOf(location)} · ${text}`}
+                      to={`/${product.id.replace(':', '/')}#${location}`}
+                    >
+                      <span className={className} />
+                      <span className="sr-only">
+                        {product.name} in {cityOf(location)}, {text}
+                      </span>
+                    </Link>
+                  )}
                 </td>
               );
             })}

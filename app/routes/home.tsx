@@ -16,6 +16,7 @@ import { RangeBar } from '@/components/range-bar.tsx';
 import { cityOf } from '@/data/locations.ts';
 import { MILESTONES } from '@/data/milestones.ts';
 import { compareText } from '@/lib/collator.ts';
+import { totalCost } from '@/lib/cost.ts';
 import { newestOfEach } from '@/lib/describe-change.ts';
 import { drivesOf } from '@/lib/drives.ts';
 import { formatDate, formatGb } from '@/lib/format.ts';
@@ -35,7 +36,6 @@ import { currentTime, databaseOf } from '~/queries/shared.ts';
 
 import type { Route } from './+types/home';
 
-const TIER_MONTHS = 12;
 const SHOWN_DEALS = 5;
 const SHOWN_BARGAINS = 5;
 const SHOWN_CHANGES = 6;
@@ -223,13 +223,17 @@ const soldOutFor = (
 };
 
 const Answer = ({
+  months,
   option,
   others,
   soldOut,
+  total,
 }: {
+  months: number;
   option: RentalOption;
   others: RentalOption[];
   soldOut: null | SoldOut;
+  total: number;
 }) => (
   <div className="panel self-start">
     <p className="text-sm text-muted">Cheapest match</p>
@@ -252,6 +256,27 @@ const Answer = ({
           , plus <Price net={option.setup} /> setup
         </>
       )}
+    </p>
+    <div className="mt-4 border-t border-line pt-3">
+      <strong className="text-2xl text-cheaper">
+        <Price
+          ipv4={option.ipv4}
+          net={option.monthly}
+        />
+      </strong>{' '}
+      / month
+      <p className="text-sm text-muted">
+        <Price net={total} /> total for {months}{' '}
+        {months === 1 ? 'month' : 'months'} including setup
+      </p>
+    </div>
+    <p className="mt-5">
+      <Link
+        className="button button-main"
+        to={option.href}
+      >
+        See this server
+      </Link>
     </p>
     {others.length > 0 && (
       <ul className="mt-4 divide-y divide-line border-y border-line text-sm">
@@ -280,11 +305,6 @@ const Answer = ({
         ))}
       </ul>
     )}
-    {(option.setup > 0 || others.some(({ setup }) => setup > 0)) && (
-      <p className="mt-2 text-xs text-muted">
-        Ranked by what a year costs, setup fee included.
-      </p>
-    )}
     {soldOut !== null && (
       <p className="mt-3 text-sm text-muted">
         <Link
@@ -301,14 +321,6 @@ const Answer = ({
         , but it is sold out everywhere. Its page can alert you when it is back.
       </p>
     )}
-    <p className="mt-5">
-      <Link
-        className="button button-main"
-        to={option.href}
-      >
-        See this server
-      </Link>
-    </p>
   </div>
 );
 
@@ -373,12 +385,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
 
   useAutoRefresh();
 
-  // The front page always reckons with a year; Compare lets that change.
-  const ranked = rankByCost(
-    options,
-    { ...need, months: TIER_MONTHS },
-    settings.hasIpv4,
-  );
+  const ranked = rankByCost(options, need, settings.hasIpv4);
   const [best] = ranked;
   const others = KINDS.filter((kind) => kind !== best?.kind).flatMap((kind) => {
     const option = ranked.find((item) => item.kind === kind);
@@ -391,7 +398,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
     missed !== null &&
     best !== undefined &&
     missed.price + addressShare * CLOUD_IPV4 <
-      best.monthly + addressShare * best.ipv4;
+      best.monthly + best.setup / need.months + addressShare * best.ipv4;
   const newServers = options.filter(({ kind }) => kind === 'Dedicated');
   const auctionIpv4 = fromOf(options, 'Auction').ipv4;
   const cells = cloud.flatMap(({ offers }) => offers);
@@ -402,10 +409,10 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
 
   return (
     <>
-      <div className="band pb-10 pt-10 sm:pt-14">
-        <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_22rem]">
+      <div className="band py-5 sm:py-12">
+        <div className="grid gap-x-16 gap-y-5 lg:grid-cols-[1fr_22rem]">
           <div>
-            <h1 className="max-w-3xl text-4xl leading-[1.12] sm:text-[3.4rem]">
+            <h1 className="max-w-3xl text-3xl leading-[1.12] sm:text-[3.4rem]">
               {best === undefined ? (
                 'Hetzner sells nothing that large right now'
               ) : (
@@ -413,41 +420,47 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
                   <span className="text-cheaper">
                     <Price
                       ipv4={best.ipv4}
-                      net={best.monthly + best.setup / TIER_MONTHS}
+                      net={best.monthly + best.setup / need.months}
                     />
                   </span>
-                  {` a month gets you ${need.cores}\u{A0}${unitOf(best, need.cores)} and ${formatGb(need.ram).replace(' ', '\u{A0}')} at Hetzner`}
+                  {` a month gets you at least ${need.cores}\u{A0}${unitOf(best, need.cores)} and ${formatGb(need.ram).replace(' ', '\u{A0}')} at Hetzner`}
                 </>
               )}
             </h1>
-            <p className="mt-5 max-w-[62ch] text-lg leading-snug text-muted">
-              Say what you need. The racks below are the live server auction,
-              one slot per server, and the ones that fit stay lit.
+            <p className="mt-3 max-w-[62ch] sm:text-lg leading-snug text-muted">
+              Average monthly cost over {need.months}{' '}
+              {need.months === 1 ? 'month' : 'months'}, including setup.
             </p>
             <NeedControls
-              className="mt-8 grid max-w-3xl gap-x-12 gap-y-4 sm:grid-cols-3"
-              hasTerm={false}
+              className="requirements mt-4 grid max-w-3xl gap-x-5 sm:gap-x-12 gap-y-2 grid-cols-2"
               need={need}
               onChange={set}
             />
-            <p className="mt-6">
+            <p className="mt-3">
               <Link
                 className="text-link"
                 to={`/compare?${params.toString()}`}
               >
-                {`Compare all ${ranked.length} matches and change how long you rent`}
+                {`Compare ${ranked.length} ${ranked.length === 1 ? 'match' : 'matches'}`}
               </Link>
             </p>
           </div>
           {best !== undefined && (
             <Answer
+              months={need.months}
               option={best}
               others={others}
               soldOut={isMissedCheaper ? missed : null}
+              total={totalCost(best, need.months, settings.hasIpv4)}
             />
           )}
         </div>
         <div className="mt-12">
+          <h2 className="text-2xl mb-1">Live auction</h2>
+          <p className="text-muted mb-4">
+            Each light is one server. Matches stay lit as you adjust the
+            sliders.
+          </p>
           <RackWall
             bestHref={ranked.find(({ kind }) => kind === 'Auction')?.href}
             exits={exits}

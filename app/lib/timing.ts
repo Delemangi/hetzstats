@@ -251,7 +251,7 @@ const byHour = (week: Slot[][]) => {
 
 // Hours of the day are compared once each was recorded on this many days.
 export const DAYS_FOR_HOURS = 7;
-const BARGAINS_FOR_HOURS = 20;
+export const BARGAINS_FOR_HOURS = 20;
 const WINDOW = 3;
 
 // The three hours in a row with the most bargains per day, once it is fair to
