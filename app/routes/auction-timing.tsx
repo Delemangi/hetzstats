@@ -22,6 +22,7 @@ import { pageMeta } from '@/lib/page-meta.ts';
 import { usePrice } from '@/lib/settings.ts';
 import {
   analyzeTiming,
+  BARGAINS_FOR_HOURS,
   bestHours,
   DAYS_FOR_HOURS,
   HORIZONS,
@@ -320,7 +321,11 @@ const Advice = ({ timing }: { timing: Omit<Timing, 'bargains'> }) => {
     <dl className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
       <AdviceItem
         figure={typeof halfLife === 'number' ? formatDuration(halfLife) : null}
-        title="If you see a bargain, take it"
+        title={
+          typeof halfLife === 'number'
+            ? 'How long bargains last'
+            : 'Bargain lifetime unknown'
+        }
       >
         {typeof halfLife === 'number'
           ? 'Half of all bargains are gone within that time. Waiting for a lower price means losing it.'
@@ -332,7 +337,7 @@ const Advice = ({ timing }: { timing: Omit<Timing, 'bargains'> }) => {
             ? null
             : `${formatPrice(toShown(timing.drop.perDay))} a day`
         }
-        title="Do not wait for a price to drop"
+        title="What waiting saves"
       >
         {waitingText(timing, (net) => formatPrice(toShown(net)))}
       </AdviceItem>
@@ -349,7 +354,7 @@ const Advice = ({ timing }: { timing: Omit<Timing, 'bargains'> }) => {
         }
       >
         {best === null
-          ? `Comparing hours fairly takes ${DAYS_FOR_HOURS} days of records. There are ${formatDuration(timing.recorded)} so far.`
+          ? `We need ${BARGAINS_FOR_HOURS} bargains and coverage across the day. So far: ${timing.hours.reduce((sum, slot) => sum + slot.bargains, 0)} bargains in ${formatDuration(timing.recorded)}.`
           : `${formatPercent(best.share * PERCENT)} of bargains appear in these three hours, German time.`}
       </AdviceItem>
     </dl>

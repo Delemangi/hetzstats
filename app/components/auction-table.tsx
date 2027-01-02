@@ -9,9 +9,12 @@ import { totalStorage } from '@/lib/auction-filter.ts';
 import { drivesOf } from '@/lib/drives.ts';
 import { useStars } from '@/lib/stars.ts';
 
+import type { Selection } from './server-picks.tsx';
+
 import { Age } from './age.tsx';
 import { Price, VerdictLabel } from './price.tsx';
 import { RangeBar } from './range-bar.tsx';
+import { MAX_PICKS } from './server-picks.tsx';
 import { Sparkline } from './sparkline.tsx';
 
 const GB_PER_TB = 1_000;
@@ -67,7 +70,11 @@ const Judgement = ({ server }: { server: JudgedServer }) => {
           {`Bargain, ${((1 - server.price / nextPrice) * PERCENT).toFixed(0)}% less`}
         </span>
         <span className="mt-1.5 block text-sm text-muted">
-          Next comparable: <Price net={nextPrice} />
+          Next comparable:{' '}
+          <Price
+            ipv4={server.ipv4Price}
+            net={nextPrice}
+          />
         </span>
       </>
     );
@@ -114,14 +121,16 @@ const ServerRow = ({
   isStarred,
   now,
   onToggle,
+  selection,
   server,
 }: {
-  // Shown on the first of several identical servers.
   alike?: { count: number; isOpen: boolean; onToggle: () => void };
   isAlike?: boolean;
   isStarred: boolean;
   now: number;
   onToggle: () => void;
+  // Shown on the first of several identical servers.
+  selection?: Selection;
   server: JudgedServer;
 }) => {
   const storage = totalStorage(server);
@@ -201,14 +210,14 @@ const ServerRow = ({
           </span>
         )}
       </td>
-      <td className="whitespace-nowrap @max-4xl:hidden">
+      <td className="max-w-40 @max-4xl:hidden">
         {server.isAgeKnown ? (
           <Age
             at={server.firstSeen}
             now={now}
           />
         ) : (
-          <span className="text-muted">Before recording</span>
+          <span className="text-muted">Already listed when tracking began</span>
         )}
       </td>
       <td className="min-w-44 @max-4xl:hidden">
@@ -228,6 +237,24 @@ const ServerRow = ({
           />{' '}
           per GB
         </span>
+        {selection && (
+          <label className="flex items-center justify-end gap-1.5 text-sm text-muted cursor-pointer min-h-7 hover:text-ink">
+            <input
+              aria-label={`Compare server ${server.id}`}
+              checked={selection.ids.includes(server.id)}
+              className="accent-(--link)"
+              disabled={
+                selection.ids.length >= MAX_PICKS &&
+                !selection.ids.includes(server.id)
+              }
+              onChange={() => {
+                selection.toggle(server.id);
+              }}
+              type="checkbox"
+            />
+            Compare
+          </label>
+        )}
       </td>
     </tr>
   );
@@ -236,11 +263,13 @@ const ServerRow = ({
 export const AuctionTable = ({
   alike,
   now,
+  selection,
   servers,
 }: {
-  // The other servers with the same hardware, by configuration.
   alike?: Map<string, JudgedServer[]>;
   now: number;
+  // The other servers with the same hardware, by configuration.
+  selection?: Selection;
   servers: JudgedServer[];
 }) => {
   const { stars, toggle } = useStars();
@@ -315,6 +344,7 @@ export const AuctionTable = ({
                   onToggle={() => {
                     toggle(server.id);
                   }}
+                  selection={selection}
                   server={server}
                 />
                 {isOpen &&
@@ -327,6 +357,7 @@ export const AuctionTable = ({
                       onToggle={() => {
                         toggle(other.id);
                       }}
+                      selection={selection}
                       server={other}
                     />
                   ))}

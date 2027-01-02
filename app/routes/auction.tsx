@@ -1,6 +1,7 @@
+import type { ReactNode, RefObject } from 'react';
 import type { ShouldRevalidateFunctionArgs } from 'react-router';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import type { Expectation } from '@/lib/expect.ts';
@@ -12,9 +13,13 @@ import { Columns } from '@/components/bars.tsx';
 import { Figures, PageHeader } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
 import { PushAlert } from '@/components/push-alert.tsx';
+import { SavedSearches } from '@/components/saved-searches.tsx';
+import { MAX_PICKS, ServerPicks } from '@/components/server-picks.tsx';
 import { cpuSpec } from '@/data/cpus.ts';
+import { cityOf } from '@/data/locations.ts';
 import {
   canonicalQuery,
+  describeFilter,
   matchesFilter,
   readFilter,
   totalStorage,
@@ -131,11 +136,18 @@ const Expected = ({
             <>
               On any day, the cheapest one costs{' '}
               <strong className="num">
-                <Price net={found.standing.low} />
+                <Price
+                  ipv4={IPV4}
+                  net={found.standing.low}
+                />
                 {found.standing.high > found.standing.low && (
                   <>
                     {' '}
-                    to <Price net={found.standing.high} />
+                    to{' '}
+                    <Price
+                      ipv4={IPV4}
+                      net={found.standing.high}
+                    />
                   </>
                 )}
               </strong>
@@ -144,7 +156,10 @@ const Expected = ({
           )}
           Cheaper ones turn up and are gone within hours, on a typical day from{' '}
           <strong className="num text-cheaper">
-            <Price net={found.catchable} />
+            <Price
+              ipv4={IPV4}
+              net={found.catchable}
+            />
           </strong>
           .
         </p>
@@ -170,13 +185,191 @@ const Expected = ({
   </div>
 );
 
+const selectionOf = (
+  params: URLSearchParams,
+  setParam: (key: string, value: string) => void,
+) => {
+  const ids = [
+    ...new Set(
+      (params.get('pick') ?? '')
+        .split(',')
+        .map(Number)
+        .filter((id) => Number.isSafeInteger(id) && id > 0),
+    ),
+  ].slice(0, MAX_PICKS);
+  return {
+    ids,
+    toggle: (id: number) => {
+      setParam(
+        'pick',
+        (ids.includes(id)
+          ? ids.filter((other) => other !== id)
+          : [...ids, id]
+        ).join(','),
+      );
+    },
+  };
+};
+const FilterSheet = ({
+  children,
+  clear,
+  count,
+  onClose,
+  sheetRef,
+}: {
+  children: ReactNode;
+  clear: () => void;
+  count: number;
+  onClose: () => void;
+  sheetRef: RefObject<HTMLDialogElement | null>;
+}) => (
+  <dialog
+    aria-label="Filter servers"
+    className="fixed inset-x-0 bottom-0 top-auto mx-auto w-full max-w-lg max-h-[88dvh] rounded-t-xl bg-paper text-ink backdrop:bg-black/50 overscroll-contain"
+    onClose={onClose}
+    ref={sheetRef}
+  >
+    <div className="flex items-center justify-between sticky top-0 z-10 bg-paper p-4 border-b border-line">
+      <h2 className="text-xl">Filter servers</h2>
+      <button
+        className="text-link"
+        onClick={() => {
+          sheetRef.current?.close();
+        }}
+        type="button"
+      >
+        Close
+      </button>
+    </div>
+    <div className="px-5 py-4">{children}</div>
+    <div className="sticky bottom-0 flex items-center justify-between gap-2 bg-surface border-t border-line p-4">
+      <button
+        className="text-link text-sm"
+        onClick={clear}
+        type="button"
+      >
+        Clear all filters
+      </button>
+      <button
+        className="button button-main"
+        onClick={() => {
+          sheetRef.current?.close();
+        }}
+        type="button"
+      >
+        Show {count} {count === 1 ? 'server' : 'servers'}
+      </button>
+    </div>
+  </dialog>
+);
+const AuctionStats = ({
+  distribution,
+  shown,
+  total,
+}: {
+  distribution: Array<{ label: string; title: string; value: number }>;
+  shown: JudgedServer[];
+  total: number;
+}) => {
+  const summary = summarize(shown.map(({ price }) => price));
+  return (
+    <div className="grid items-end gap-x-12 gap-y-6 xl:grid-cols-[auto_1fr]">
+      <div className="auction-figures">
+        <Figures
+          items={[
+            {
+              label: 'Matching',
+              note: `of ${total} servers`,
+              value: shown.length,
+            },
+            ...(shown.length === 0
+              ? []
+              : [
+                  {
+                    label: 'Lowest',
+                    note: 'per month',
+                    tone: 'good' as const,
+                    value: (
+                      <Price
+                        ipv4={IPV4}
+                        net={summary.min}
+                      />
+                    ),
+                  },
+                  {
+                    label: 'Median',
+                    note: 'per month',
+                    value: (
+                      <Price
+                        ipv4={IPV4}
+                        net={summary.median}
+                      />
+                    ),
+                  },
+                ]),
+          ]}
+        />
+      </div>
+      {shown.length > 1 && (
+        <div className="hidden lg:block">
+          <Columns
+            columns={distribution}
+            height={84}
+            title="Matching servers by price"
+          />
+        </div>
+      )}
+    </div>
+  );
+};
+const GoneStars = ({ gone }: { gone: number[] }) =>
+  gone.length > 0 && (
+    <p className="mb-3 text-muted">
+      Starred servers that have left the auction:{' '}
+      {gone.map((id, index) => (
+        <span key={id}>
+          {index > 0 && ', '}
+          <Link
+            className="text-link"
+            to={`/auction/${id}`}
+          >
+            {id}
+          </Link>
+        </span>
+      ))}
+    </p>
+  );
+
+const StarFilter = ({
+  count,
+  hasStars,
+  isStarredOnly,
+  toggle,
+}: {
+  count: number;
+  hasStars: boolean;
+  isStarredOnly: boolean;
+  toggle: () => void;
+}) =>
+  (hasStars || isStarredOnly) && (
+    <button
+      aria-pressed={isStarredOnly}
+      className="chip text-sm"
+      onClick={toggle}
+      type="button"
+    >
+      Starred <span className="opacity-75">{count}</span>
+    </button>
+  );
+
 const Auction = ({ loaderData }: Route.ComponentProps) => {
   const { now, servers } = loaderData;
   const [params, setParams] = useSearchParams();
   const { stars } = useStars();
   const toShown = usePrice();
   const expectation = useExpectation(specQuery(params));
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const sheetRef = useRef<HTMLDialogElement>(null);
   const [paging, setPaging] = useState({ limit: PAGE, query: '' });
 
   useAutoRefresh();
@@ -202,7 +395,7 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
         (!isStarredOnly || stars.has(server.id)),
     )
     .toSorted((a, b) => sortBy(a) - sortBy(b));
-  const summary = summarize(shown.map(({ price }) => price));
+
   const isGrouped = params.get('group') !== '0';
   // Sorted already, so the first of each configuration is its best.
   const groups = Map.groupBy(shown, ({ configKey }) => configKey);
@@ -214,10 +407,16 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
   );
   const onOffer = new Set(servers.map(({ id }) => id));
   const gone = [...stars.difference(onOffer)];
-  const isFiltered = params
-    .keys()
-    .some((key) => key !== 'sort' && key !== 'group');
-
+  const active = [...new URLSearchParams(canonicalQuery(params))].map(
+    ([name, value]) => ({
+      label: describeFilter(
+        readFilter(new URLSearchParams({ [name]: value })),
+        cityOf,
+      ),
+      name,
+    }),
+  );
+  const isFiltered = active.length > 0 || isStarredOnly;
   const setParam = (name: string, value: string) => {
     setParams(
       (previous) => {
@@ -234,131 +433,110 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
   };
 
   const clear = () => {
-    // How the list is laid out is not a filter.
-    setParams(isGrouped ? {} : { group: '0' }, { preventScrollReset: true });
+    const next = new URLSearchParams(params);
+    for (const { name } of active) next.delete(name);
+    next.delete('starred');
+    setParams(next, { preventScrollReset: true });
   };
 
   const rows = isGrouped ? leaders : shown;
   // A new search or order starts at the top again.
-  const listKey = params.toString();
+  const search = new URLSearchParams(params);
+  search.delete('pick');
+  const listKey = search.toString();
   const limit = paging.query === listKey ? paging.limit : PAGE;
   const alertQuery = canonicalQuery(params);
-  const feed = new URLSearchParams(params);
+  const feed = new URLSearchParams(search);
 
   feed.delete('sort');
   feed.delete('group');
   feed.delete('starred');
   feed.set('type', 'auction');
 
+  const selection = selectionOf(params, setParam);
+  const distribution = priceBands(
+    shown.map(({ ipv4Price, price }) => toShown(price, ipv4Price)),
+  ).map(({ count, from, to }) => ({
+    label: formatEuro(from),
+    title: `${count} from ${formatEuro(from)} to ${formatEuro(to)}`,
+    value: count,
+  }));
+  const controls = (
+    <AuctionFilters
+      filter={filter}
+      onChange={setParam}
+      params={params}
+      servers={servers}
+    />
+  );
   return (
     <>
       <PageHeader title="Server auction">
-        Used servers with no setup fee. Prices only fall by a euro or two a day,
-        but the real bargains are new listings that go within minutes.{' '}
+        Used servers with no setup fee.{' '}
         <Link
           className="text-link"
           to="/auction/timing"
         >
           See when to buy
         </Link>
-        .
       </PageHeader>
-
-      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[17rem_1fr]">
-        <aside aria-label="Filters">
-          <button
-            aria-expanded={isFilterOpen}
-            className="button lg:hidden"
-            onClick={() => {
-              setIsFilterOpen(!isFilterOpen);
-            }}
-            type="button"
-          >
-            {isFilterOpen ? 'Hide filters' : 'Filters'}
-          </button>
-          <div className={isFilterOpen ? 'max-lg:mt-5' : 'max-lg:hidden'}>
-            <AuctionFilters
-              filter={filter}
-              onChange={setParam}
-              params={params}
-              servers={servers}
-            />
-          </div>
+      <div className="grid gap-x-12 lg:grid-cols-[17rem_1fr]">
+        <aside
+          aria-label="Filters"
+          className="hidden lg:block sticky top-4 max-h-[calc(100dvh-2rem)] self-start overflow-y-auto px-1 pb-3"
+        >
+          {!isOpen && controls}
         </aside>
-
+        <FilterSheet
+          clear={clear}
+          count={shown.length}
+          onClose={() => {
+            setIsOpen(false);
+          }}
+          sheetRef={sheetRef}
+        >
+          {isOpen && controls}
+        </FilterSheet>
         <div className="min-w-0">
-          <div className="grid items-end gap-x-12 gap-y-6 xl:grid-cols-[auto_1fr]">
-            <Figures
-              items={[
-                {
-                  label: 'Matching',
-                  note: `of ${servers.length} servers`,
-                  value: shown.length,
-                },
-                ...(shown.length === 0
-                  ? []
-                  : [
-                      {
-                        label: 'Lowest',
-                        note: 'per month',
-                        tone: 'good' as const,
-                        value: (
-                          <Price
-                            ipv4={IPV4}
-                            net={summary.min}
-                          />
-                        ),
-                      },
-                      {
-                        label: 'Median',
-                        note: 'per month',
-                        value: (
-                          <Price
-                            ipv4={IPV4}
-                            net={summary.median}
-                          />
-                        ),
-                      },
-                    ]),
-              ]}
-            />
-            {shown.length > 1 && (
-              <Columns
-                columns={priceBands(
-                  shown.map(({ price }) => toShown(price)),
-                ).map(({ count, from, to }) => ({
-                  label: formatEuro(from),
-                  title: `${count} from ${formatEuro(from)} to ${formatEuro(to)}`,
-                  value: count,
-                }))}
-                height={84}
-                title="Matching servers by price"
-              />
-            )}
-          </div>
-
-          {expectation !== null && (
-            <Expected
-              found={expectation.data}
-              lowest={cheapestOfSpec}
-            />
-          )}
-
-          <div className="mt-8 flex flex-wrap items-center gap-2">
+          <AuctionStats
+            distribution={distribution}
+            shown={shown}
+            total={servers.length}
+          />
+          <div className="mt-4 flex flex-wrap items-center gap-2 max-sm:[&>.chip]:px-2">
+            {active.map(({ label, name }) => (
+              <button
+                aria-label={`Remove ${label}`}
+                className="chip text-sm max-w-full"
+                key={name}
+                onClick={() => {
+                  setParam(name, '');
+                }}
+                type="button"
+              >
+                <span className="truncate">{label}</span> ×
+              </button>
+            ))}
             {PRESETS.map(([label, preset]) => {
-              const count = servers.filter((server) =>
-                matchesFilter(server, readFilter(new URLSearchParams(preset))),
+              const next = new URLSearchParams(params);
+              for (const [key, value] of Object.entries(preset))
+                next.set(key, value);
+              const combined = readFilter(next);
+              const count = servers.filter(
+                (server) =>
+                  matchesFilter(server, combined) &&
+                  (!isStarredOnly || stars.has(server.id)),
               ).length;
-
-              return count === 0 ? null : (
+              const applied = Object.keys(preset).every(
+                (key) =>
+                  key === 'sort' || params.get(key) === (preset[key] ?? null),
+              );
+              return count === 0 || applied ? null : (
                 <button
-                  aria-pressed={
-                    params.toString() === new URLSearchParams(preset).toString()
-                  }
                   className="chip text-sm"
                   key={label}
                   onClick={() => {
-                    setParams(preset, { preventScrollReset: true });
+                    setParams(next, { preventScrollReset: true });
                   }}
                   type="button"
                 >
@@ -366,26 +544,32 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
                 </button>
               );
             })}
-            {stars.size > 0 && (
-              <button
-                aria-pressed={isStarredOnly}
-                className="chip text-sm"
-                onClick={() => {
-                  setParam('starred', isStarredOnly ? '' : '1');
-                }}
-                type="button"
-              >
-                Starred{' '}
-                <span className="opacity-75">{stars.size - gone.length}</span>
-              </button>
-            )}
+            <StarFilter
+              count={stars.size - gone.length}
+              hasStars={stars.size > 0}
+              isStarredOnly={isStarredOnly}
+              toggle={() => {
+                setParam('starred', isStarredOnly ? '' : '1');
+              }}
+            />
           </div>
 
-          <div className="mb-2 mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <label className="flex items-center gap-2">
-              <span className="text-sm text-muted">Sort</span>
+          <div className="sticky top-0 z-10 bg-paper border-b border-line py-2 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button
+              aria-haspopup="dialog"
+              className="button lg:hidden"
+              onClick={() => {
+                setIsOpen(true);
+                sheetRef.current?.showModal();
+              }}
+              type="button"
+            >
+              Filters{active.length > 0 && ` (${active.length})`}
+            </button>
+            <label className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-[55%] sm:flex-none">
+              <span className="text-sm text-muted max-sm:sr-only">Sort</span>
               <select
-                className="field"
+                className="field w-full min-w-0 sm:w-auto"
                 onChange={(event) => {
                   setParam('sort', event.target.value);
                 }}
@@ -415,6 +599,14 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
                 <span className="opacity-75">{leaders.length}</span>
               )}
             </label>
+            <ServerPicks
+              count={shown.length}
+              selection={selection}
+              servers={servers}
+            />
+          </div>
+          <div className="my-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <SavedSearches query={alertQuery} />
             {isFiltered && (
               <button
                 className="text-link"
@@ -447,28 +639,13 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
             </div>
           </div>
 
-          {isStarredOnly && gone.length > 0 && (
-            <p className="mb-3 text-muted">
-              Starred servers that have left the auction:{' '}
-              {gone.map((id, index) => (
-                <span key={id}>
-                  {index > 0 && ', '}
-                  <Link
-                    className="text-link"
-                    to={`/auction/${id}`}
-                  >
-                    {id}
-                  </Link>
-                </span>
-              ))}
-            </p>
-          )}
-
+          {isStarredOnly && <GoneStars gone={gone} />}
           {shown.length > 0 ? (
             <>
               <AuctionTable
                 alike={isGrouped ? alike : undefined}
                 now={now}
+                selection={selection}
                 servers={rows.slice(0, limit)}
               />
               {rows.length > limit && (
@@ -502,6 +679,23 @@ const Auction = ({ loaderData }: Route.ComponentProps) => {
                 Show all servers
               </button>
             </div>
+          )}
+          {expectation !== null && (
+            <Expected
+              found={expectation.data}
+              lowest={cheapestOfSpec}
+            />
+          )}
+
+          {shown.length > 1 && (
+            <details className="lg:hidden mt-6">
+              <summary className="mb-4">Price distribution</summary>
+              <Columns
+                columns={distribution}
+                height={84}
+                title="Matching servers by price"
+              />
+            </details>
           )}
         </div>
       </div>

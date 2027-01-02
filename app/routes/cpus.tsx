@@ -1,6 +1,6 @@
 import type { ShouldRevalidateFunctionArgs } from 'react-router';
 
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import type { JudgedServer } from '~/queries/auction.ts';
 
@@ -100,6 +100,8 @@ const ValueChart = ({ cpus }: { cpus: Cpu[] }) => {
   const scored = cpus
     .map((cpu) => ({ ...cpu, price: toShown(cpu.lowest, cpu.ipv4) }))
     .filter((cpu): cpu is typeof cpu & { score: number } => cpu.score !== null);
+  if (scored.length === 0)
+    return <p className="text-muted">No benchmark scores for these CPUs.</p>;
   const prices = scored.map(({ price }) => price);
   const low = Math.log(Math.min(...prices) * 0.85);
   const high = Math.log(Math.max(...prices) * 1.15);
@@ -251,6 +253,11 @@ const ValueChart = ({ cpus }: { cpus: Cpu[] }) => {
 
 const Cpus = ({ loaderData }: Route.ComponentProps) => {
   const { cpus } = loaderData;
+  const [params, setParams] = useSearchParams();
+  const query = params.get('q') ?? '';
+  const results = cpus.filter((cpu) =>
+    cpu.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
   const [best] = cpus;
 
   return (
@@ -263,116 +270,169 @@ const Cpus = ({ loaderData }: Route.ComponentProps) => {
           ` The ${best.name} is the best value today.`}
       </PageHeader>
 
-      <div className="panel">
-        <ValueChart cpus={cpus} />
+      <div className="mb-4 flex items-center flex-wrap gap-3">
+        <label className="flex items-center gap-2 max-w-full">
+          <span className="shrink-0 font-semibold text-sm">Find a CPU</span>
+          <input
+            className="field min-w-0 w-full"
+            onChange={(event) => {
+              const q = event.target.value;
+              setParams(q === '' ? {} : { q }, {
+                preventScrollReset: true,
+                replace: true,
+              });
+            }}
+            placeholder="Ryzen, i7-8700…"
+            type="search"
+            value={query}
+          />
+        </label>
+        <span
+          className="text-muted"
+          role="status"
+        >
+          {results.length} of {cpus.length} CPUs
+        </span>
+        <a
+          className="text-link"
+          href="#cpu-prices"
+        >
+          Jump to prices
+        </a>
       </div>
-
-      <Section
-        intro="Sorted by what 1,000 benchmark points cost per month. Memory and drives differ between servers, so open a CPU to see them."
-        title="All CPUs on offer"
-      >
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">CPU</th>
-                <th
-                  className="number"
-                  scope="col"
-                >
-                  Cores / threads
-                </th>
-                <th
-                  className="number"
-                  scope="col"
-                >
-                  Released
-                </th>
-                <th
-                  className="number"
-                  scope="col"
-                >
-                  Geekbench 6
-                </th>
-                <th
-                  className="number"
-                  scope="col"
-                >
-                  On offer
-                </th>
-                <th
-                  className="number"
-                  scope="col"
-                >
-                  From
-                </th>
-                <th
-                  className="number"
-                  scope="col"
-                >
-                  Per 1,000 points
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {cpus.map((cpu) => (
-                <tr key={cpu.slug}>
-                  <th scope="row">
-                    <Link
-                      className="whitespace-nowrap hover:underline"
-                      to={`/cpus/${cpu.slug}`}
-                    >
-                      {cpu.name}
-                    </Link>
-                  </th>
-                  <td className="number">
-                    {cpu.cores === null ? '' : `${cpu.cores} / ${cpu.threads}`}
-                  </td>
-                  <td className="number">{cpu.year}</td>
-                  <td className="number">
-                    {cpu.score === null ? (
-                      <span className="text-muted">No score</span>
-                    ) : (
-                      <span className="num">
-                        {cpu.score.toLocaleString('en-GB')}
-                      </span>
-                    )}
-                  </td>
-                  <td className="number">{cpu.count}</td>
-                  <td className="number">
-                    <Price
-                      ipv4={cpu.ipv4}
-                      net={cpu.lowest}
-                    />
-                  </td>
-                  <td className="number">
-                    {cpu.score !== null && (
-                      <span className={cpu === best ? 'best' : ''}>
-                        <Price
-                          ipv4={(cpu.ipv4 / cpu.score) * POINTS}
-                          net={(cpu.lowest / cpu.score) * POINTS}
-                        />
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-4 max-w-prose text-sm text-muted">
-          Scores are Geekbench 6 multi-core results per CPU, from the{' '}
-          <a
+      {results.length === 0 ? (
+        <p className="panel">
+          No CPUs match.{' '}
+          <button
             className="text-link"
-            href="https://github.com/r59q/geekbench-cpu-specs"
+            onClick={() => {
+              setParams({});
+            }}
+            type="button"
           >
-            geekbench-cpu-specs
-          </a>{' '}
-          list. They measure the CPU alone, and the test gains little beyond
-          about 16 cores, so CPUs with many cores do better under fully parallel
-          work than their score says. A server with two CPUs counts double.
+            Clear search
+          </button>
         </p>
-      </Section>
+      ) : (
+        <>
+          <div className="panel">
+            <ValueChart cpus={results} />
+          </div>
+
+          <Section
+            intro="Sorted by what 1,000 benchmark points cost per month. Memory and drives differ between servers, so open a CPU to see them."
+            title="CPU prices and performance"
+          >
+            <div
+              className="table-scroll cpu-prices"
+              id="cpu-prices"
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">CPU</th>
+                    <th
+                      className="number"
+                      scope="col"
+                    >
+                      Cores / threads
+                    </th>
+                    <th
+                      className="number"
+                      scope="col"
+                    >
+                      Released
+                    </th>
+                    <th
+                      className="number"
+                      scope="col"
+                    >
+                      Geekbench 6
+                    </th>
+                    <th
+                      className="number"
+                      scope="col"
+                    >
+                      On offer
+                    </th>
+                    <th
+                      className="number"
+                      scope="col"
+                    >
+                      From
+                    </th>
+                    <th
+                      className="number"
+                      scope="col"
+                    >
+                      Per 1,000 points
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {results.map((cpu) => (
+                    <tr key={cpu.slug}>
+                      <th scope="row">
+                        <Link
+                          className="whitespace-nowrap hover:underline"
+                          to={`/cpus/${cpu.slug}`}
+                        >
+                          {cpu.name}
+                        </Link>
+                      </th>
+                      <td className="number">
+                        {cpu.cores === null
+                          ? ''
+                          : `${cpu.cores} / ${cpu.threads}`}
+                      </td>
+                      <td className="number">{cpu.year}</td>
+                      <td className="number">
+                        {cpu.score === null ? (
+                          <span className="text-muted">No score</span>
+                        ) : (
+                          <span className="num">
+                            {cpu.score.toLocaleString('en-GB')}
+                          </span>
+                        )}
+                      </td>
+                      <td className="number">{cpu.count}</td>
+                      <td className="number">
+                        <Price
+                          ipv4={cpu.ipv4}
+                          net={cpu.lowest}
+                        />
+                      </td>
+                      <td className="number">
+                        {cpu.score !== null && (
+                          <span className={cpu === best ? 'best' : ''}>
+                            <Price
+                              ipv4={(cpu.ipv4 / cpu.score) * POINTS}
+                              net={(cpu.lowest / cpu.score) * POINTS}
+                            />
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-4 max-w-prose text-sm text-muted">
+              Scores are Geekbench 6 multi-core results per CPU, from the{' '}
+              <a
+                className="text-link"
+                href="https://github.com/r59q/geekbench-cpu-specs"
+              >
+                geekbench-cpu-specs
+              </a>{' '}
+              list. They measure the CPU alone, and the test gains little beyond
+              about 16 cores, so CPUs with many cores do better under fully
+              parallel work than their score says. A server with two CPUs counts
+              double.
+            </p>
+          </Section>
+        </>
+      )}
     </>
   );
 };

@@ -36,12 +36,12 @@ const LINKS = [
 // Pages about the auction, shown as a second row on each of them.
 const AUCTION = [
   ['/auction', 'Servers'],
-  ['/auction/worth', 'Is it worth it?'],
+  ['/auction/worth', 'Value'],
   ['/auction/timing', 'When to buy'],
-  ['/prices', 'What to pay'],
+  ['/prices', 'Price guide'],
   ['/cpus', 'CPUs'],
-  ['/auction/market', 'Statistics'],
-  ['/auction/guide', 'How it works'],
+  ['/auction/market', 'Market'],
+  ['/auction/guide', 'Guide'],
 ] as const;
 
 const isAuctionPage = (pathname: string) =>
@@ -73,12 +73,31 @@ const SettingsMenu = ({
   return (
     <>
       <button
-        className="button text-sm"
+        className="button text-sm max-sm:px-2 max-[360px]:text-xs max-[360px]:gap-1"
         popoverTarget={PANEL_ID}
+        title="Price settings and theme"
         type="button"
       >
-        <span className="sr-only">Price settings: </span>
-        {settings.vat > 0 ? `With ${settings.vat}% VAT` : 'Without VAT'}
+        <span className="sr-only">Price settings and theme: </span>
+        <svg
+          aria-hidden="true"
+          fill="none"
+          height="16"
+          stroke="currentColor"
+          viewBox="0 0 16 16"
+          width="16"
+        >
+          <circle
+            cx="8"
+            cy="8"
+            r="6"
+          />
+          <path
+            d="M8 2a6 6 0 0 0 0 12Z"
+            fill="currentColor"
+          />
+        </svg>
+        {settings.vat > 0 ? `${settings.vat}% VAT` : 'Without VAT'}
         {settings.hasIpv4 && ', IPv4'}
         <svg
           aria-hidden="true"
@@ -165,14 +184,26 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
 
   // On phones the links scroll sideways; keep the current one in view.
   useEffect(() => {
-    const { current: navigation } = navigationRef;
-    const active = navigation?.querySelector<HTMLElement>(
-      '[data-active="true"]',
-    );
-
-    if (navigation && active) {
-      navigation.scrollLeft = active.offsetLeft - navigation.clientWidth / 2;
-    }
+    const centerLinks = () => {
+      const links =
+        navigationRef.current?.querySelectorAll<HTMLElement>(
+          '[data-active="true"]',
+        ) ?? [];
+      for (const active of links) {
+        const row = active.parentElement;
+        if (row && row.scrollWidth > row.clientWidth) {
+          row.scrollLeft +=
+            active.getBoundingClientRect().left -
+            row.getBoundingClientRect().left +
+            (active.offsetWidth - row.clientWidth) / 2;
+        }
+      }
+    };
+    const observer = new ResizeObserver(centerLinks);
+    if (navigationRef.current) observer.observe(navigationRef.current);
+    return () => {
+      observer.disconnect();
+    };
   }, [pathname]);
 
   return (
@@ -183,10 +214,13 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
       >
         Skip to content
       </a>
-      <header className="relative z-10 border-b border-line bg-band">
-        <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-8 px-4 max-lg:pt-3 lg:grid-cols-[auto_1fr_auto]">
+      <header
+        className="relative z-10 border-b border-line bg-band"
+        ref={navigationRef}
+      >
+        <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-2 lg:gap-x-8 px-4 max-lg:pt-3 lg:grid-cols-[auto_1fr_auto]">
           <NavLink
-            className="flex items-center gap-2.5 text-lg font-semibold tracking-tight"
+            className="flex items-center gap-2.5 max-[360px]:gap-1 max-[360px]:text-base text-lg font-semibold tracking-tight"
             to="/"
           >
             <img
@@ -203,7 +237,6 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
           <nav
             aria-label="Main"
             className="col-span-2 -mx-4 flex overflow-x-auto px-2 [scrollbar-width:none] lg:col-span-1 lg:mx-0"
-            ref={navigationRef}
           >
             {LINKS.map(([href, label]) => {
               const isActive =
@@ -213,7 +246,7 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
 
               return (
                 <NavLink
-                  className={`whitespace-nowrap px-3 py-4 ${isActive ? 'font-medium shadow-[inset_0_-2px_0_var(--tag)]' : 'text-muted hover:text-ink'}`}
+                  className={`whitespace-nowrap px-2.5 py-3 sm:px-3 sm:py-4 ${isActive ? 'font-medium shadow-[inset_0_-2px_0_var(--tag)]' : 'text-muted hover:text-ink'}`}
                   data-active={isActive}
                   end
                   key={href}
@@ -240,6 +273,7 @@ const SiteLayout = ({ loaderData }: Route.ComponentProps) => {
                 return (
                   <NavLink
                     className={`whitespace-nowrap px-3 py-2.5 ${isCurrent ? 'font-medium text-link' : 'text-muted hover:text-ink'}`}
+                    data-active={isCurrent}
                     end
                     key={href}
                     to={href}

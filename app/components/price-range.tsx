@@ -43,7 +43,7 @@ export const PriceRange = ({
       <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
         {[
           ['This server', price, 'size-2.5 rounded-full bg-ink'],
-          ['Lowest seen', summary.min, ''],
+          ['Comparison low', summary.min, ''],
           ['Good below', goodPrice(summary), ''],
           ['Usual price', summary.median, 'h-3 w-0.5 bg-muted'],
         ].map(([label, value, mark]) => (

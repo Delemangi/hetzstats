@@ -1,6 +1,6 @@
 import type { PointerEvent } from 'react';
 
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 import type { Point } from '@/lib/history.ts';
 
@@ -49,6 +49,21 @@ export const StepChart = ({
   const { ref, width } = useWidth();
   const [hoverAt, setHoverAt] = useState<null | number>(null);
   const titleId = useId();
+  const samples = useMemo(
+    () =>
+      [
+        ...new Set([
+          from,
+          ...series.flatMap(({ points }) =>
+            points
+              .map((point) => point.at)
+              .filter((at) => at >= from && at <= to),
+          ),
+          to,
+        ]),
+      ].toSorted((a, b) => a - b),
+    [from, series, to],
+  );
   const values = series
     .flatMap(({ points }) => points.map(({ value }) => value))
     .filter((value) => value !== null);
@@ -106,7 +121,10 @@ export const StepChart = ({
 
   const dates = width < 480 ? [from, to] : [from, from + span / 2, to];
   const formatTime = span < 3 * DAY ? formatDateTime : formatDate;
-  const hoverX = hoverAt === null ? 0 : x(hoverAt);
+  const selected =
+    hoverAt === null ? to : Math.min(to, Math.max(from, hoverAt));
+  const sample = samples.findLastIndex((at) => at <= selected);
+  const hoverX = x(selected);
 
   return (
     <figure
@@ -133,8 +151,9 @@ export const StepChart = ({
         aria-labelledby={titleId}
         className="block max-w-full touch-pan-y"
         height={HEIGHT}
-        onPointerLeave={() => {
-          setHoverAt(null);
+        onPointerDown={handlePointer}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'touch') setHoverAt(null);
         }}
         onPointerMove={handlePointer}
         role="img"
@@ -194,6 +213,30 @@ export const StepChart = ({
           />
         )}
       </svg>
+      <input
+        aria-label={`Explore ${title}`}
+        aria-valuetext={[
+          formatDateTime(selected),
+          ...series.map(({ label, points }) => {
+            const value = valueAt(points, selected);
+            return `${label}: ${value === null ? 'no data' : format(value)}`;
+          }),
+        ].join(', ')}
+        className="slider sr-only focus:not-sr-only"
+        max={samples.length - 1}
+        min={0}
+        onBlur={() => {
+          setHoverAt(null);
+        }}
+        onChange={(event) => {
+          setHoverAt(samples[Number(event.target.value)] ?? null);
+        }}
+        onFocus={() => {
+          setHoverAt(selected);
+        }}
+        type="range"
+        value={sample}
+      />
       {hoverAt !== null && (
         <div
           className="pointer-events-none absolute top-8 z-10 rounded-sm bg-ink px-3 py-2 text-sm text-paper"
@@ -203,9 +246,9 @@ export const StepChart = ({
               : { left: hoverX + 10 }
           }
         >
-          <p className="opacity-80">{formatDateTime(hoverAt)}</p>
+          <p className="opacity-80">{formatDateTime(selected)}</p>
           {series.map(({ label, points }) => {
-            const value = valueAt(points, hoverAt);
+            const value = valueAt(points, selected);
 
             return (
               <p key={label}>

@@ -603,3 +603,90 @@
     text-align: end;
   }
 }
+
+@layer utilities {
+  .auction-figures dl {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    gap: clamp(0.5rem, 3vw, 2rem);
+  }
+
+  .auction-figures dl > div {
+    min-width: 0;
+  }
+
+  .auction-figures dd {
+    margin-top: 0.25rem;
+  }
+
+  .table-scroll tr[aria-current="location"],
+  .table-scroll tr:target,
+  .table-scroll tr:focus-within {
+    background: color-mix(in srgb, var(--tag) 9%, var(--paper));
+  }
+
+  .table-scroll tr[id] {
+    scroll-margin-block: 6rem;
+  }
+
+  .table-scroll :focus-visible {
+    scroll-margin-top: 8rem;
+  }
+
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  @media (width < 40rem) {
+    .requirements label > span {
+      flex-direction: column;
+      gap: 0;
+      font-size: 0.875rem;
+    }
+
+    .requirements label > span strong {
+      font-size: 1rem;
+    }
+
+    .auction-figures dd {
+      font-size: clamp(1.05rem, 4.8vw, 1.4rem);
+    }
+
+    .auction-figures dd:last-child:not(:first-of-type) {
+      font-size: 0.8125rem;
+    }
+
+    .panel {
+      padding: 1rem;
+    }
+
+    .table-scroll :is(th, td) {
+      padding-inline: 0.4rem;
+    }
+
+    .chip {
+      min-height: 2.375rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .button, .chip {
+      transition: none;
+    }
+  }
+}
+
+.cpu-prices :is(th,td):first-child {
+  background: var(--paper);
+  position: sticky;
+  left: 0;
+  border-inline-end: 1px solid var(--line);
+}
+
+@media (width < 40rem) {
+  .cpu-prices th a {
+    white-space: normal;
+    display: block;
+    width: 7rem;
+  }
+}

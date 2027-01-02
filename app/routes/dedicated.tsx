@@ -1,17 +1,23 @@
+import type { ShouldRevalidateFunctionArgs } from 'react-router';
+
 import { Link } from 'react-router';
 
 import { PageHeader } from '@/components/page.tsx';
 import { Price } from '@/components/price.tsx';
 import { cityOf } from '@/data/locations.ts';
 import { meetsNeed } from '@/lib/market.ts';
+import { onlyOnRefresh } from '@/lib/only-on-refresh.ts';
 import { pageMeta } from '@/lib/page-meta.ts';
+import { useNeed } from '@/lib/use-need.ts';
 import { loadProducts } from '~/queries/products.ts';
 import { loadRentalOptions } from '~/queries/rental-options.ts';
 import { currentTime, databaseOf } from '~/queries/shared.ts';
 
 import type { Route } from './+types/dedicated';
 
-const MONTHS = 12;
+const TERMS = [1, 3, 6, 12, 24, 36];
+export const shouldRevalidate = (change: ShouldRevalidateFunctionArgs) =>
+  onlyOnRefresh(change);
 const IPV4 = 1.7;
 const PERCENT = 100;
 
@@ -55,33 +61,41 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
         name,
         setup,
         specs,
-        yearly: monthly + setup / MONTHS,
       };
     })
     .toSorted((a, b) => a.monthly - b.monthly);
 };
 
 const Dedicated = ({ loaderData }: Route.ComponentProps) => {
-  const highest = Math.max(...loaderData.map(({ yearly }) => yearly), 1);
-  type Row = (typeof loaderData)[number];
+  const { need, set } = useNeed();
+  const months = TERMS.includes(need.months) ? need.months : 12;
+  const term = months === 1 ? '1 month' : `${months} months`;
+  const models = loaderData.map((model) => ({
+    ...model,
+    effective: model.monthly + model.setup / months,
+  }));
+  const highest = Math.max(...models.map(({ effective }) => effective), 1);
+  type Row = (typeof models)[number];
   // The row a headline figure comes from, so it can share its IPv4 address
   // out over the same cores or memory.
   const cheapestBy = (pick: (row: Row) => number) =>
-    loaderData.toSorted((a, b) => pick(a) - pick(b)).at(0);
+    models.toSorted((a, b) => pick(a) - pick(b)).at(0);
   const perCore = cheapestBy(
-    ({ specs, yearly }) => yearly / (specs.cores ?? 1),
+    ({ effective, specs }) => effective / (specs.cores ?? 1),
   );
-  const perGb = cheapestBy(({ specs, yearly }) => yearly / (specs.ramGb ?? 1));
-  const beaten = loaderData.filter(
-    ({ alternative, yearly }) =>
-      alternative !== null && alternative.monthly < yearly,
+  const perGb = cheapestBy(
+    ({ effective, specs }) => effective / (specs.ramGb ?? 1),
+  );
+  const beaten = models.filter(
+    ({ alternative, effective }) =>
+      alternative !== null && alternative.monthly < effective,
   ).length;
 
   return (
     <>
       <PageHeader
         figures={[
-          { label: 'Models', note: 'on sale', value: loaderData.length },
+          { label: 'Models', note: 'on sale', value: models.length },
           {
             label: 'Cheapest',
             note: 'per month, plus setup',
@@ -94,21 +108,21 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
           },
           {
             label: 'Cheapest core',
-            note: 'per month in year one',
+            note: `monthly over ${term}`,
             value: (
               <Price
                 ipv4={IPV4 / (perCore?.specs.cores ?? 1)}
-                net={(perCore?.yearly ?? 0) / (perCore?.specs.cores ?? 1)}
+                net={(perCore?.effective ?? 0) / (perCore?.specs.cores ?? 1)}
               />
             ),
           },
           {
             label: 'Cheapest GB of memory',
-            note: 'per month in year one',
+            note: `monthly over ${term}`,
             value: (
               <Price
                 ipv4={IPV4 / (perGb?.specs.ramGb ?? 1)}
-                net={(perGb?.yearly ?? 0) / (perGb?.specs.ramGb ?? 1)}
+                net={(perGb?.effective ?? 0) / (perGb?.specs.ramGb ?? 1)}
               />
             ),
           },
@@ -121,11 +135,30 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
         ]}
         title="Dedicated servers"
       >
-        New servers at fixed prices. The setup fee is paid once, so the first
-        year costs more than twelve times the monthly price.
+        New servers at fixed prices. Compare the monthly cost including the
+        one-time setup fee.
       </PageHeader>
 
-      <div className="table-scroll mt-12">
+      <label className="flex items-center gap-3">
+        Rent it for
+        <select
+          className="field"
+          onChange={(event) => {
+            set('months', event.target.value);
+          }}
+          value={months}
+        >
+          {TERMS.map((value) => (
+            <option
+              key={value}
+              value={value}
+            >
+              {value === 1 ? '1 month' : `${value} months`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="table-scroll mt-4">
         <table>
           <thead>
             <tr>
@@ -158,26 +191,26 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
                 className="w-1/5 whitespace-nowrap"
                 scope="col"
               >
-                Monthly in year one
+                Avg. / month
               </th>
               <th scope="col">In the auction, as large or larger</th>
             </tr>
           </thead>
           <tbody>
-            {loaderData.map(
+            {models.map(
               ({
                 alternative,
+                effective,
                 id,
                 locations,
                 monthly,
                 name,
                 setup,
                 specs,
-                yearly,
               }) => (
                 <tr key={id}>
                   <th
-                    className="min-w-40 md:min-w-48"
+                    className="min-w-32 md:min-w-48"
                     scope="row"
                   >
                     <Link
@@ -213,7 +246,7 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
                   <td className="number max-md:hidden">
                     <Price net={setup} />
                   </td>
-                  <td className="min-w-40">
+                  <td className="min-w-28">
                     <span className="flex h-2.5 gap-0.5">
                       <span
                         className="rounded-s-xs bg-(--bar)"
@@ -223,15 +256,15 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
                       <span
                         className="rounded-e-xs bg-(--bar) opacity-45"
                         style={{
-                          width: `${(setup / MONTHS / highest) * PERCENT}%`,
+                          width: `${(setup / months / highest) * PERCENT}%`,
                         }}
-                        title="Setup fee spread over 12 months"
+                        title={`Setup fee spread over ${term}`}
                       />
                     </span>
                     <span className="mt-1 block text-sm">
                       <Price
                         ipv4={IPV4}
-                        net={yearly}
+                        net={effective}
                       />
                     </span>
                   </td>
@@ -248,13 +281,13 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
                         to={alternative.href}
                       >
                         <span
-                          className={`font-semibold ${alternative.monthly < yearly ? 'text-cheaper' : ''}`}
+                          className={`font-semibold ${alternative.monthly < effective ? 'text-cheaper' : ''}`}
                         >
                           <Price
                             ipv4={alternative.ipv4}
                             net={alternative.monthly}
                           />
-                          {`, ${Math.abs((alternative.monthly / yearly - 1) * PERCENT).toFixed(0)}% ${alternative.monthly < yearly ? 'less' : 'more'}`}
+                          {`, ${Math.abs((alternative.monthly / effective - 1) * PERCENT).toFixed(0)}% ${alternative.monthly < effective ? 'less' : 'more'}`}
                         </span>
                         <span className="narrow block text-sm text-muted group-hover:underline">
                           {alternative.name}
@@ -269,9 +302,9 @@ const Dedicated = ({ loaderData }: Route.ComponentProps) => {
         </table>
       </div>
       <p className="mt-6 max-w-[65ch] text-muted">
-        In the year one bar, the lighter part is the setup fee spread over
-        twelve months. Auction servers have no setup fee but older CPUs, so
-        fewer new cores can still be faster.
+        The lighter part of each bar shows the setup fee spread over {term}.
+        Auction servers have no setup fee but older CPUs, so fewer new cores can
+        still be faster.
       </p>
     </>
   );

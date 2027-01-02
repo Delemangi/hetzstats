@@ -249,7 +249,12 @@ export const RackWall = ({
 
   // On touch screens the first tap only shows what the server is.
   const onTap = (event: MouseEvent<HTMLElement>, unit: RackUnit) => {
-    if (active?.unit.id === unit.id) {
+    if (
+      event.detail === 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      active?.unit.id === unit.id
+    ) {
       return;
     }
 
@@ -267,6 +272,12 @@ export const RackWall = ({
             {` of ${inCity.length} auction servers${where} fit what you need`}
           </span>
         </p>
+        <Link
+          className="text-link text-sm"
+          to={`/auction?${new URLSearchParams({ cores: String(need.cores), disk: String(need.disk), ram: String(need.ram), ...(city !== null && { location: city }) }).toString()}`}
+        >
+          View matches as a list
+        </Link>
         <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
           {LEGEND.map(([className, text]) => (
             <li

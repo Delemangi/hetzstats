@@ -93,8 +93,9 @@ export const CostChart = ({
         aria-labelledby={titleId}
         className="block max-w-full touch-pan-y"
         height={HEIGHT}
-        onPointerLeave={() => {
-          setHovered(null);
+        onPointerDown={handlePointer}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'touch') setHovered(null);
         }}
         onPointerMove={handlePointer}
         role="img"
@@ -161,6 +162,27 @@ export const CostChart = ({
           </g>
         ))}
       </svg>
+      <input
+        aria-label="Explore monthly costs"
+        aria-valuetext={[
+          `${shown} months`,
+          ...lines.map(
+            ({ option, values: monthly }) =>
+              `${option.name}: ${formatPrice(monthly[shown - 1] ?? 0)}`,
+          ),
+        ].join(', ')}
+        className="slider sr-only focus:not-sr-only"
+        max={LAST_MONTH}
+        min={1}
+        onBlur={() => {
+          setHovered(null);
+        }}
+        onChange={(event) => {
+          setHovered(Number(event.target.value));
+        }}
+        type="range"
+        value={shown}
+      />
     </div>
   );
 };

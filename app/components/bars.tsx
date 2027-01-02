@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { useState } from 'react';
 import { Link } from 'react-router';
 
 const PERCENT = 100;
@@ -87,6 +88,8 @@ export const Columns = ({
   height?: number;
   title: string;
 }) => {
+  const [selected, setSelected] = useState<null | string>(null);
+  const [preview, setPreview] = useState<null | string>(null);
   const highest = Math.max(...columns.map(({ value }) => value), 1);
 
   return (
@@ -103,12 +106,37 @@ export const Columns = ({
             className="group relative flex min-w-0 flex-1 flex-col justify-end"
             key={column.title}
           >
-            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-max max-w-44 -translate-x-1/2 rounded-sm bg-ink px-2.5 py-1.5 text-sm text-paper group-hover:block">
-              {column.title}
-            </span>
-            <span className="sr-only">{column.title}</span>
+            <button
+              aria-label={column.title}
+              aria-pressed={selected === column.title}
+              className="absolute inset-0 z-10 aria-pressed:bg-ink/10"
+              onBlur={() => {
+                setPreview(null);
+              }}
+              onClick={() => {
+                setSelected(selected === column.title ? null : column.title);
+              }}
+              onFocus={() => {
+                setPreview(column.title);
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape') {
+                  return;
+                }
+
+                setSelected(null);
+                setPreview(null);
+              }}
+              onMouseEnter={() => {
+                setPreview(column.title);
+              }}
+              onMouseLeave={() => {
+                setPreview(null);
+              }}
+              type="button"
+            />
             <span
-              className="rounded-t-sm group-hover:brightness-125"
+              className="rounded-t-sm group-hover:brightness-125 group-focus-within:brightness-125"
               style={{
                 background:
                   column.tone === undefined ? color : TONES[column.tone],
@@ -133,6 +161,13 @@ export const Columns = ({
           </span>
         ))}
       </div>
+      <figcaption
+        aria-live="polite"
+        className="mt-1 min-h-5 text-sm text-muted"
+      >
+        {columns.find((column) => column.title === (preview ?? selected))
+          ?.title ?? 'Select a bar for details'}
+      </figcaption>
     </figure>
   );
 };

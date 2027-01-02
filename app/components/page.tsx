@@ -10,7 +10,7 @@ export type Figure = {
 const TONES = { good: 'text-cheaper', soon: 'text-soon' };
 
 export const Figures = ({ items }: { items: Figure[] }) => (
-  <dl className="flex flex-wrap gap-x-10 gap-y-6 sm:gap-x-14">
+  <dl className="flex flex-wrap gap-x-5 gap-y-4 sm:gap-x-14">
     {items.map(({ label, note, tone, value }) => (
       <div
         className="min-w-28"
@@ -18,7 +18,7 @@ export const Figures = ({ items }: { items: Figure[] }) => (
       >
         <dt className="text-sm text-muted">{label}</dt>
         <dd
-          className={`mt-1.5 text-3xl font-medium leading-none ${tone === undefined ? '' : TONES[tone]}`}
+          className={`mt-1.5 text-2xl sm:text-3xl font-medium leading-none ${tone === undefined ? '' : TONES[tone]}`}
         >
           <span className="num">{value}</span>
         </dd>
@@ -39,15 +39,15 @@ export const PageHeader = ({
   figures?: Figure[];
   title: ReactNode;
 }) => (
-  <header className="band mb-10 pb-8 pt-10">
-    <h1 className="max-w-4xl text-4xl leading-[1.08] sm:text-5xl">{title}</h1>
+  <header className="band mb-5 py-5 sm:mb-10 sm:pb-8 sm:pt-10">
+    <h1 className="max-w-4xl text-3xl leading-[1.08] sm:text-5xl">{title}</h1>
     {children !== undefined && (
-      <div className="mt-3.5 max-w-[68ch] text-lg leading-snug text-muted">
+      <div className="mt-2 max-w-[68ch] sm:mt-3.5 sm:text-lg leading-snug text-muted">
         {children}
       </div>
     )}
     {figures !== undefined && (
-      <div className="mt-9">
+      <div className="mt-5 sm:mt-9">
         <Figures items={figures} />
       </div>
     )}
@@ -65,7 +65,7 @@ export const Section = ({
   intro?: ReactNode;
   title: string;
 }) => (
-  <section className="mt-16 min-w-0">
+  <section className="mt-9 sm:mt-16 min-w-0">
     <div className="mb-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="text-2xl">{title}</h2>
