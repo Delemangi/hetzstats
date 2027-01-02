@@ -66,12 +66,20 @@ export const dailyLows = (polled: AuctionListing[], now: number) =>
 const COMPARED: Array<keyof AuctionRow> = [
   'price',
   'priceUsd',
-  'nextDropAt',
   'fixed',
   'leftAt',
   'missingSince',
   'configKey',
 ];
+
+const DROP_TOLERANCE = 60;
+
+// The time of the next price drop wobbles by a second from one poll to the
+// next. Saving each of those would rewrite half the auction every minute.
+const isDropMoved = (before: null | number, after: null | number) =>
+  before === null || after === null
+    ? before !== after
+    : Math.abs(before - after) >= DROP_TOLERANCE;
 
 // `stored` must hold every server on offer plus any polled ID seen before.
 export const diffAuction = (
@@ -90,7 +98,8 @@ export const diffAuction = (
 
     if (
       previous === undefined ||
-      COMPARED.some((field) => previous[field] !== next[field])
+      COMPARED.some((field) => previous[field] !== next[field]) ||
+      isDropMoved(previous.nextDropAt, next.nextDropAt)
     ) {
       upserts.push(next);
     }

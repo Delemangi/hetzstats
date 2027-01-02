@@ -103,6 +103,8 @@ const listing = (override: Partial<AuctionListing> = {}): AuctionListing => ({
 
 describe('diffAuction', () => {
   const stored = diffAuction([], [listing()], 1_000).upserts;
+  const saved = (nextDropAt: null | number) =>
+    diffAuction(stored, [listing({ nextDropAt })], 2_000).upserts.length;
 
   it('records the first price', () => {
     expect(diffAuction([], [listing()], 1_000).prices).toEqual([
@@ -124,6 +126,13 @@ describe('diffAuction', () => {
       firstSeen: 1_000,
       priceSince: 2_000,
     });
+  });
+
+  it('saves a next drop that moved, but not one that wobbles', () => {
+    expect(saved(5_001)).toBe(0);
+    expect(saved(4_941)).toBe(0);
+    expect(saved(5_060)).toBe(1);
+    expect(saved(null)).toBe(1);
   });
 
   it('waits before declaring a server gone', () => {
